@@ -1,0 +1,25 @@
+"""ORM models. Import all models here so Alembic autogenerate can see them."""
+
+from app.models.ai import AiAnalysis, AiProviderUsage
+from app.models.finding import Confidence, Finding, Severity
+from app.models.project import Project
+from app.models.scan import Scan, ScanProfile, ScanStatus
+from app.models.scan_job import ScanJob
+from app.models.target import Target
+from app.models.user import User, UserRole
+
+__all__ = [
+    "AiAnalysis",
+    "AiProviderUsage",
+    "Confidence",
+    "Finding",
+    "Project",
+    "Scan",
+    "ScanJob",
+    "ScanProfile",
+    "ScanStatus",
+    "Severity",
+    "Target",
+    "User",
+    "UserRole",
+]
