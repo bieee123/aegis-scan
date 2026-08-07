@@ -2,28 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BrainCircuit,
-  FolderKanban,
-  Home,
-  LayoutGrid,
-  Settings,
-  ShieldAlert,
-} from "lucide-react";
+import { FolderKanban, Home, MessageSquare, Settings } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type NavItem = {
   href: string;
   label: string;
-  icon: "home" | "projects" | "settings" | "ai" | "security";
+  icon: "chat" | "home" | "projects" | "settings";
 };
 
 const ICONS = {
+  chat: MessageSquare,
   home: Home,
   projects: FolderKanban,
   settings: Settings,
-  ai: BrainCircuit,
-  security: ShieldAlert,
 };
 
 export function NavItems({
@@ -39,9 +31,12 @@ export function NavItems({
     <nav className="space-y-0.5">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
+        // Exact-match for top-level pages (Home, Settings) so sub-routes like
+        // /dashboard/settings/* never light up multiple items at once.
+        const exactOnly = item.href === "/dashboard" || item.href === "/dashboard/settings";
         const active =
           pathname === item.href ||
-          (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          (!exactOnly && pathname.startsWith(item.href));
         const button = (
           <Link
             href={item.href}
@@ -66,5 +61,3 @@ export function NavItems({
     </nav>
   );
 }
-
-export { LayoutGrid };
