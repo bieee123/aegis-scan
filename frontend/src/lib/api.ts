@@ -26,6 +26,7 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:800
 export const TOKEN_KEY = "aegisscan.token";
 export const USER_KEY = "aegisscan.user";
 export const SESSION_KEY = "aegisscan.session";
+export const AUTH_EVENT = "aegisscan:auth";
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -45,11 +46,13 @@ export function getStoredUser(): UserOut | null {
 export function storeAuth(token: string, user: UserOut) {
   window.localStorage.setItem(TOKEN_KEY, token);
   window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
 export function clearAuth() {
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
+  window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
 export function getSessionId(): string {
