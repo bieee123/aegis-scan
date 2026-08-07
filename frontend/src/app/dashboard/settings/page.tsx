@@ -1,20 +1,26 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Mail, ShieldCheck, User } from "lucide-react";
-import { api } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDateTime } from "@/lib/format";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccountTab } from "@/components/settings/account-tab";
+import { AiTab } from "@/components/settings/ai-tab";
+import { SecurityTab } from "@/components/settings/security-tab";
 
-export default function SettingsPage() {
-  const { data: user, isLoading } = useQuery({
-    queryKey: ["me"],
-    queryFn: () => api.me(),
-    retry: false,
-  });
+const TABS = ["account", "ai", "security"] as const;
+type Tab = (typeof TABS)[number];
+
+function isTab(v: string | null): v is Tab {
+  return v != null && (TABS as readonly string[]).includes(v);
+}
+
+function SettingsPageInner() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = isTab(params.get("tab")) ? params.get("tab")! : "account";
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
         <p className="text-sm text-slate-600">
@@ -22,40 +28,35 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Account</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-slate-400" />
-            <span className="text-slate-500">Name:</span>
-            <span className="font-medium text-slate-800">
-              {user?.name || "—"}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-slate-400" />
-            <span className="text-slate-500">Email:</span>
-            <span className="font-medium text-slate-800">
-              {user?.email || (isLoading ? "…" : "—")}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-slate-400" />
-            <span className="text-slate-500">Role:</span>
-            <span className="font-medium capitalize text-slate-800">
-              {user?.role || "—"}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-slate-500">Joined:</span>
-            <span className="font-medium text-slate-800">
-              {user ? formatDateTime(user.created_at) : "—"}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          router.replace(`/dashboard/settings?tab=${v}`, { scroll: false });
+        }}
+      >
+        <TabsList>
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="ai">AI</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account" className="mt-4">
+          <AccountTab />
+        </TabsContent>
+        <TabsContent value="ai" className="mt-4">
+          <AiTab />
+        </TabsContent>
+        <TabsContent value="security" className="mt-4">
+          <SecurityTab />
+        </TabsContent>
+      </Tabs>
     </div>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SettingsPageInner />
+    </Suspense>
   );
 }
