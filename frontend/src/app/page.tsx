@@ -25,13 +25,6 @@ export default function Home() {
           <span className="text-base font-bold text-slate-900">AegisScan</span>
         </div>
         <nav className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<a href="/chat" onClick={(e) => { e.preventDefault(); router.push("/chat"); }} />}
-          >
-            Open chat
-          </Button>
           <Button variant="outline" size="sm" render={<a href="/login" onClick={(e) => { e.preventDefault(); router.push("/login"); }} />}>
             Sign in
           </Button>

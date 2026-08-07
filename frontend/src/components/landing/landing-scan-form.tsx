@@ -123,20 +123,6 @@ export function LandingScanForm() {
           </p>
         )}
       </form>
-
-      <p className="mt-3 text-center text-xs text-slate-500">
-        Free preview results, no sign-up required.{" "}
-        <a
-          href="/chat"
-          onClick={(e) => {
-            e.preventDefault();
-            router.push("/chat");
-          }}
-          className="font-medium text-emerald-700 hover:underline"
-        >
-          Open the chat →
-        </a>
-      </p>
     </div>
   );
 }
