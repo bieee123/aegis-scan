@@ -1,0 +1,225 @@
+"use client";
+
+import axios, { AxiosError } from "axios";
+
+import type {
+  AiAnalysisOut,
+  AiConfigStatus,
+  AiStatusOut,
+  ClaimResult,
+  FindingOut,
+  FindingPreview,
+  FullReport,
+  PreviewReport,
+  ProviderUsageOut,
+  ScanJobOut,
+  ScanOut,
+  ScanPreview,
+  ScanProfile,
+  TargetOut,
+  TokenOut,
+  UserOut,
+} from "@/lib/types";
+
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export const TOKEN_KEY = "aegisscan.token";
+export const USER_KEY = "aegisscan.user";
+export const SESSION_KEY = "aegisscan.session";
+
+export function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): UserOut | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as UserOut) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function storeAuth(token: string, user: UserOut) {
+  window.localStorage.setItem(TOKEN_KEY, token);
+  window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+export function clearAuth() {
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(USER_KEY);
+}
+
+export function getSessionId(): string {
+  if (typeof window === "undefined") return "";
+  let id = window.localStorage.getItem(SESSION_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    window.localStorage.setItem(SESSION_KEY, id);
+  }
+  return id;
+}
+
+export function clearSessionId() {
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
+export function apiError(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const detail = (err as AxiosError<{ detail?: string }>).response?.data?.detail;
+    if (detail) return detail;
+    return (err as AxiosError).message;
+  }
+  return err instanceof Error ? err.message : "Unknown error";
+}
+
+const client = axios.create({
+  baseURL: API_BASE,
+  timeout: 120_000,
+});
+
+client.interceptors.request.use((config) => {
+  if (typeof window === "undefined") return config;
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  } else {
+    const session = window.localStorage.getItem(SESSION_KEY);
+    if (session) {
+      config.headers["X-Session-Id"] = session;
+    }
+  }
+  return config;
+});
+
+export const api = {
+  // ---- Auth ----
+  async register(payload: {
+    email: string;
+    password: string;
+    name?: string | null;
+  }): Promise<TokenOut> {
+    const { data } = await client.post<TokenOut>("/api/v1/auth/register", payload);
+    return data;
+  },
+  async login(payload: { email: string; password: string }): Promise<TokenOut> {
+    const { data } = await client.post<TokenOut>("/api/v1/auth/login", payload);
+    return data;
+  },
+  async claim(sessionId: string): Promise<ClaimResult> {
+    const { data } = await client.post<ClaimResult>("/api/v1/auth/claim", {
+      anonymous_session_id: sessionId,
+    });
+    return data;
+  },
+  async me(): Promise<UserOut> {
+    const { data } = await client.get<UserOut>("/api/v1/auth/me");
+    return data;
+  },
+
+  // ---- Scans ----
+  async createAnonymousScan(payload: {
+    url: string;
+    profile: ScanProfile;
+    anonymous_session_id: string;
+  }): Promise<ScanOut> {
+    const { data } = await client.post<ScanOut>("/api/v1/scans/anonymous", {
+      ...payload,
+      authorization_confirmed: true,
+    });
+    return data;
+  },
+  async listScans(limit = 20): Promise<ScanPreview[]> {
+    const { data } = await client.get<ScanPreview[]>("/api/v1/scans", {
+      params: { limit },
+    });
+    return data;
+  },
+  async getScan(scanId: number | string, view: "preview" | "full" = "preview"): Promise<ScanOut | ScanPreview> {
+    const { data } = await client.get<ScanOut | ScanPreview>(`/api/v1/scans/${scanId}`, {
+      params: { view },
+    });
+    return data;
+  },
+  async listFindings(
+    scanId: number | string,
+    view: "preview" | "full" = "preview",
+  ): Promise<FindingOut[] | FindingPreview[]> {
+    const { data } = await client.get<FindingOut[] | FindingPreview[]>(
+      `/api/v1/scans/${scanId}/findings`,
+      { params: { view } },
+    );
+    return data;
+  },
+  async getJob(scanId: number | string): Promise<ScanJobOut> {
+    const { data } = await client.get<ScanJobOut>(`/api/v1/scans/${scanId}/job`);
+    return data;
+  },
+  async getScanReport(
+    scanId: number | string,
+    view: "preview" | "full" = "preview",
+  ): Promise<PreviewReport | FullReport> {
+    const { data } = await client.get<PreviewReport | FullReport>(
+      `/api/v1/scans/${scanId}/report`,
+      { params: { view } },
+    );
+    return data;
+  },
+  async downloadReport(scanId: number | string, format: "json" | "web" | "pdf") {
+    const { data } = await client.get(`/api/v1/scans/${scanId}/reports/${format}`, {
+      responseType: "blob",
+    });
+    return data as Blob;
+  },
+
+  // ---- Targets ----
+  async getTarget(targetId: number | string): Promise<TargetOut> {
+    const { data } = await client.get<TargetOut>(`/api/v1/targets/${targetId}`);
+    return data;
+  },
+
+  // ---- AI ----
+  async aiConfig(): Promise<AiConfigStatus> {
+    const { data } = await client.get<AiConfigStatus>("/api/v1/ai/status");
+    return data;
+  },
+  async scanAiStatus(scanId: number | string): Promise<AiStatusOut> {
+    const { data } = await client.get<AiStatusOut>(`/api/v1/scans/${scanId}/ai-status`);
+    return data;
+  },
+  async findingAiAnalysis(
+    scanId: number | string,
+    findingId: number | string,
+  ): Promise<AiAnalysisOut> {
+    const { data } = await client.get<AiAnalysisOut>(
+      `/api/v1/scans/${scanId}/findings/${findingId}/ai-analysis`,
+    );
+    return data;
+  },
+  async aiUsage(): Promise<ProviderUsageOut[]> {
+    const { data } = await client.get<ProviderUsageOut[]>("/api/v1/ai/usage");
+    return data;
+  },
+
+  async health(): Promise<boolean> {
+    try {
+      const { data } = await client.get<{ status: string }>("/api/v1/health");
+      return data.status === "ok";
+    } catch {
+      return false;
+    }
+  },
+};
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
