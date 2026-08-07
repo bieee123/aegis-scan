@@ -2,19 +2,26 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Suspense } from "react";
 import { ChevronsLeft, LogOut, Plus, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NavItems, type NavItem } from "@/components/dashboard/nav-items";
 import { RecentScansList } from "@/components/dashboard/recent-scans-list";
-import { clearAuth, getStoredUser } from "@/lib/api";
-import { useIsAuthed } from "@/lib/use-auth";
+import { clearAuth } from "@/lib/api";
+import { useIsAuthed, useStoredUser } from "@/lib/use-auth";
 
 const NAV_AUTHED: NavItem[] = [
   { href: "/chat", label: "Chat", icon: "chat" },
   { href: "/dashboard", label: "Home", icon: "home" },
   { href: "/dashboard/projects", label: "Projects", icon: "projects" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
+  { href: "/dashboard/settings?tab=ai", label: "AI Settings", icon: "ai" },
+  {
+    href: "/dashboard/settings?tab=security",
+    label: "Security",
+    icon: "security",
+  },
 ];
 
 const NAV_GUEST: NavItem[] = [{ href: "/chat", label: "Chat", icon: "chat" }];
@@ -33,7 +40,7 @@ export function Sidebar({
 }) {
   const router = useRouter();
   const authed = useIsAuthed();
-  const user = getStoredUser();
+  const user = useStoredUser();
   const nav = authed ? NAV_AUTHED : NAV_GUEST;
 
   const logout = () => {
@@ -84,7 +91,7 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="px-2 pt-3">
+      <div className="shrink-0 px-2 pt-3">
         <Button
           variant="default"
           size="sm"
@@ -98,12 +105,14 @@ export function Sidebar({
         </Button>
       </div>
 
-      <div className="mt-3 flex-1 overflow-y-auto px-2">
-        <NavItems items={nav} collapsed={collapsed} />
+      <div className="mt-3 shrink-0 px-2">
+        <Suspense fallback={null}>
+          <NavItems items={nav} collapsed={collapsed} />
+        </Suspense>
       </div>
 
       {authed && (
-        <div className="border-t border-slate-200 p-2">
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto border-t border-slate-200 p-2">
           <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
             {collapsed ? "" : "Recent scans"}
           </div>
@@ -111,7 +120,7 @@ export function Sidebar({
         </div>
       )}
 
-      <div className="border-t border-slate-200 p-2">
+      <div className="shrink-0 border-t border-slate-200 p-2">
         {authed && user ? (
           collapsed ? (
             <div className="flex justify-center">

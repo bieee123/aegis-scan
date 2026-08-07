@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { FolderKanban, Home, MessageSquare, Settings } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  BrainCircuit,
+  FolderKanban,
+  Home,
+  MessageSquare,
+  Settings,
+  ShieldAlert,
+} from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type NavItem = {
   href: string;
   label: string;
-  icon: "chat" | "home" | "projects" | "settings";
+  icon: "chat" | "home" | "projects" | "settings" | "ai" | "security";
 };
 
 const ICONS = {
@@ -16,7 +23,38 @@ const ICONS = {
   home: Home,
   projects: FolderKanban,
   settings: Settings,
+  ai: BrainCircuit,
+  security: ShieldAlert,
 };
+
+function isActive(
+  item: NavItem,
+  pathname: string,
+  searchParams: URLSearchParams,
+): boolean {
+  const [hrefPath, hrefQuery = ""] = item.href.split("?");
+  const isPrefix =
+    hrefPath !== "/dashboard" &&
+    hrefPath !== "/dashboard/settings" &&
+    pathname.startsWith(hrefPath);
+  if (pathname !== hrefPath && !isPrefix) return false;
+
+  // Settings lives as one page with tabs; only the matching tab lights up so
+  // sub-routes never highlight multiple items at once.
+  if (hrefPath === "/dashboard/settings") {
+    const tab = searchParams.get("tab");
+    const want = new URLSearchParams(hrefQuery).get("tab");
+    if (want == null) return tab == null || tab === "account";
+    return tab === want;
+  }
+  if (!hrefQuery) return true;
+
+  const q = new URLSearchParams(hrefQuery);
+  for (const [k, v] of q) {
+    if (searchParams.get(k) !== v) return false;
+  }
+  return true;
+}
 
 export function NavItems({
   items,
@@ -26,17 +64,13 @@ export function NavItems({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   return (
     <nav className="space-y-0.5">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
-        // Exact-match for top-level pages (Home, Settings) so sub-routes like
-        // /dashboard/settings/* never light up multiple items at once.
-        const exactOnly = item.href === "/dashboard" || item.href === "/dashboard/settings";
-        const active =
-          pathname === item.href ||
-          (!exactOnly && pathname.startsWith(item.href));
+        const active = isActive(item, pathname, searchParams);
         const button = (
           <Link
             href={item.href}
