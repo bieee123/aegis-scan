@@ -1,0 +1,186 @@
+name: aegisscan-prod
+
+# ─────────────────────────────────────────────────────────────────────────────
+# AegisScan production stack (Sprint 5 deployment).
+#
+# Services: db (Postgres), api (FastAPI), worker (scanner isolation), migrate
+# (one-shot alembic), monitor (Prometheus), backup (pg_dump on cron).
+#
+# Secrets (PRD section 55): API keys and DB credentials are injected as Docker
+# secrets under /run/secrets and read by app/core/config.py. Provide them via
+# an env_file or docker secret files; NEVER commit real values.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aegisscan}
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+      POSTGRES_DB: ${POSTGRES_DB:-aegisscan}
+    secrets:
+      - POSTGRES_PASSWORD
+    volumes:
+      - aegisscan_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegisscan} -d ${POSTGRES_DB:-aegisscan}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "1.0"
+
+  migrate:
+    build:
+      context: ./backend
+    restart: "no"
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-aegisscan}
+      POSTGRES_DB: ${POSTGRES_DB:-aegisscan}
+    secrets:
+      - POSTGRES_PASSWORD
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-aegisscan}
+      POSTGRES_DB: ${POSTGRES_DB:-aegisscan}
+      APP_ENV: production
+      DEBUG: "false"
+      SCAN_EXECUTION_MODE: ${SCAN_EXECUTION_MODE:-queued}
+      RATE_LIMIT_ENABLED: "true"
+    secrets:
+      - POSTGRES_PASSWORD
+      - JWT_SECRET
+      - AI_OPENAI_API_KEY
+      - AI_ANTHROPIC_API_KEY
+      - AI_OPENROUTER_API_KEY
+    env_file:
+      - .env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1.0"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-aegisscan}
+      POSTGRES_DB: ${POSTGRES_DB:-aegisscan}
+      APP_ENV: production
+      DEBUG: "false"
+      SCAN_EXECUTION_MODE: queued
+    secrets:
+      - POSTGRES_PASSWORD
+      - JWT_SECRET
+      - AI_OPENAI_API_KEY
+      - AI_ANTHROPIC_API_KEY
+      - AI_OPENROUTER_API_KEY
+    env_file:
+      - .env
+    # Scanner isolation (PRD 54): restricted filesystem + network + resources.
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - default
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "2.0"
+    command: ["python", "-m", "app.workers.scan_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  monitor:
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - aegisscan_prometheus:/prometheus
+    ports:
+      - "${MONITOR_PORT:-9090}:9090"
+    depends_on:
+      - api
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes:
+      - aegisscan_backups:/backups
+    secrets:
+      - POSTGRES_PASSWORD
+    environment:
+      PGPASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+      POSTGRES_USER: ${POSTGRES_USER:-aegisscan}
+      POSTGRES_DB: ${POSTGRES_DB:-aegisscan}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        set -e;
+        PGPASSWORD=$$(cat /run/secrets/POSTGRES_PASSWORD);
+        while true; do
+          pg_dump -h db -U "$$POSTGRES_USER" -Fc "$$POSTGRES_DB" > "/backups/$$(date +%Y%m%d-%H%M%S).dump";
+          find /backups -name '*.dump' -mtime "+$$BACKUP_KEEP_DAYS" -delete;
+          sleep 86400;
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+
+secrets:
+  POSTGRES_PASSWORD:
+    file: ${POSTGRES_PASSWORD_FILE:-./secrets/POSTGRES_PASSWORD}
+  JWT_SECRET:
+    file: ${JWT_SECRET_FILE:-./secrets/JWT_SECRET}
+  AI_OPENAI_API_KEY:
+    file: ${AI_OPENAI_API_KEY_FILE:-./secrets/AI_OPENAI_API_KEY}
+  AI_ANTHROPIC_API_KEY:
+    file: ${AI_ANTHROPIC_API_KEY_FILE:-./secrets/AI_ANTHROPIC_API_KEY}
+  AI_OPENROUTER_API_KEY:
+    file: ${AI_OPENROUTER_API_KEY_FILE:-./secrets/AI_OPENROUTER_API_KEY}
+
+volumes:
+  aegisscan_db_data:
+  aegisscan_backups:
+  aegisscan_prometheus:
