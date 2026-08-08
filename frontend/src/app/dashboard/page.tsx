@@ -22,7 +22,7 @@ import type { FullReport } from "@/lib/types";
 export default function DashboardHome() {
   const scans = useQuery({
     queryKey: ["dashboard-scans"],
-    queryFn: () => api.listScans(10),
+    queryFn: () => api.listScans(10, "me"),
   });
 
   const latest = scans.data?.find(

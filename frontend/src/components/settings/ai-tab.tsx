@@ -117,7 +117,7 @@ export function AiTab() {
   });
   const scans = useQuery({
     queryKey: ["ai-scans"],
-    queryFn: () => api.listScans(100),
+    queryFn: () => api.listScans(100, "me"),
     retry: false,
   });
 

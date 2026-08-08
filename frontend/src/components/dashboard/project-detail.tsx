@@ -10,7 +10,7 @@ import { formatRelative, formatUrlPreview, scoreColor } from "@/lib/format";
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const { data: scans } = useQuery({
     queryKey: ["project-scans", projectId],
-    queryFn: () => api.listScans(50),
+    queryFn: () => api.listScans(50, "me"),
   });
 
   return (

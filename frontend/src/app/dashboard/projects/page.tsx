@@ -11,7 +11,7 @@ import { formatUrlPreview, scoreColor } from "@/lib/format";
 export default function ProjectsPage() {
   const { data: scans, isLoading } = useQuery({
     queryKey: ["projects-scans"],
-    queryFn: () => api.listScans(50),
+    queryFn: () => api.listScans(50, "me"),
   });
 
   const targets = new Map<string, { url: string; score: number | null; id: number }>();

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
+import { AUTH_EVENT } from "@/lib/api";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -19,6 +20,12 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
+
+  useEffect(() => {
+    const clearCache = () => queryClient.clear();
+    window.addEventListener(AUTH_EVENT, clearCache);
+    return () => window.removeEventListener(AUTH_EVENT, clearCache);
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -22,7 +22,7 @@ const STATUS_DOT: Record<ScanStatus, string> = {
 export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
   const { data } = useQuery({
     queryKey: ["recent-scans"],
-    queryFn: () => api.listScans(20),
+    queryFn: () => api.listScans(20, "me"),
   });
 
   const groups = data ? groupByDate(data) : [];

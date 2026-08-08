@@ -16,7 +16,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
   });
   const { data: scans } = useQuery({
     queryKey: ["target-scans", targetId],
-    queryFn: () => api.listScans(50),
+    queryFn: () => api.listScans(50, "me"),
   });
 
   const targetScans = (scans || []).filter((s) => {
