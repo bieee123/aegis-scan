@@ -13,7 +13,6 @@ import {
   Globe,
   Lock,
   Network,
-  ShieldAlert,
   Waypoints,
 } from "lucide-react";
 import {
@@ -314,37 +313,6 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             </Card>
           </div>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <ShieldAlert className="h-4 w-4" />
-                Findings ({findingsData.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1.5">
-              {findingsData.slice(0, 8).map((f) => (
-                <div
-                  key={f.id}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
-                  onClick={() => setSelectedFinding(f.id)}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: severityColor(f.severity) }}
-                    />
-                    <span className="truncate text-sm text-foreground">{f.title}</span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge className={`border text-[10px] uppercase ${severityClass(f.severity)}`}>
-                      {f.severity}
-                    </Badge>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="findings" className="space-y-3">

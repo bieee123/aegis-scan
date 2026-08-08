@@ -1,9 +1,9 @@
 """Report generation (PRD section 47).
 
 Produces the three owner-only report formats for a completed scan:
-- Web report â€” interactive HTML.
-- JSON report â€” machine-readable full dump.
-- PDF report â€” cover, executive summary, security score, risk distribution,
+- Web report — interactive HTML.
+- JSON report — machine-readable full dump.
+- PDF report — cover, executive summary, security score, risk distribution,
   top findings, detailed findings, technology stack, security headers, TLS,
   recommendations, and scan metadata.
 
@@ -144,7 +144,7 @@ def build_web_report_html(data: dict[str, Any]) -> str:
                 <span class="badge sev-{html.escape(f['severity'])}">{html.escape(f['severity'])}</span>
                 <h3>{html.escape(f['title'] or '')}</h3>
               </div>
-              <p class="meta">{html.escape(f['source'] or '')} Â· {html.escape(f['category'] or '')} Â· {html.escape(f['confidence'] or '')} confidence{f' Â· CVSS {f["cvss_score"]}' if f.get('cvss_score') else ''}</p>
+              <p class="meta">{html.escape(f['source'] or '')} · {html.escape(f['category'] or '')} · {html.escape(f['confidence'] or '')} confidence{f' · CVSS {f["cvss_score"]}' if f.get('cvss_score') else ''}</p>
               <p>{html.escape(f['description'] or '')}</p>
               <details><summary>Remediation</summary><p>{html.escape(f['remediation'] or '')}</p></details>
               <details><summary>Evidence</summary><pre>{html.escape(json.dumps(f.get('evidence'), indent=2, default=str) if f.get('evidence') else '')}</pre></details>
@@ -183,9 +183,9 @@ def build_web_report_html(data: dict[str, Any]) -> str:
 <body>
 <header>
   <h1>AegisScan Security Report</h1>
-  <p>{html.escape(meta['target_url'])} Â· {html.escape(meta['profile'])} profile Â· {html.escape(meta['status'])}</p>
+  <p>{html.escape(meta['target_url'])} · {html.escape(meta['profile'])} profile · {html.escape(meta['status'])}</p>
   <div class="score">Security Score: {meta['security_score'] if meta['security_score'] is not None else 'N/A'}/100</div>
-  <p>{html.escape(meta['ai_mode'] or '')} Â· generated {html.escape(meta['generated_at'])}</p>
+  <p>{html.escape(meta['ai_mode'] or '')} · generated {html.escape(meta['generated_at'])}</p>
 </header>
 <div class="wrap">
   <div class="grid">
@@ -266,7 +266,7 @@ def build_pdf_report(data: dict[str, Any]) -> bytes:
     story.append(Paragraph(html.escape(meta["target_url"]), styles["Normal"]))
     story.append(
         Paragraph(
-            f"Profile: {meta['profile']}  Â·  Status: {meta['status']}",
+            f"Profile: {meta['profile']}  ·  Status: {meta['status']}",
             styles["AegisSubtitle"],
         )
     )
@@ -278,7 +278,7 @@ def build_pdf_report(data: dict[str, Any]) -> bytes:
     story.append(Spacer(1, 6 * mm))
     story.append(
         Paragraph(
-            f"AI mode: {meta['ai_mode'] or 'AI UNAVAILABLE'}  Â·  Generated: {meta['generated_at']}",
+            f"AI mode: {meta['ai_mode'] or 'AI UNAVAILABLE'}  ·  Generated: {meta['generated_at']}",
             styles["AegisSubtitle"],
         )
     )
@@ -361,7 +361,7 @@ def build_pdf_report(data: dict[str, Any]) -> bytes:
         )
         story.append(
             Paragraph(
-                f"{html.escape(f['source'] or '')} Â· {html.escape(f['category'] or '')} Â· "
+                f"{html.escape(f['source'] or '')} · {html.escape(f['category'] or '')} · "
                 f"CVSS {f['cvss_score'] if f.get('cvss_score') is not None else 'N/A'}",
                 styles["AegisSubtitle"],
             )
