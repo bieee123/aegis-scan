@@ -23,11 +23,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import get_db
-from app.models import AiAnalysis, AiProviderUsage, Finding, Scan, ScanJob, Target
+from app.models import (
+    AiAnalysis,
+    AiProviderUsage,
+    ChatMessage,
+    Finding,
+    Scan,
+    ScanJob,
+    Target,
+)
 from app.schemas import (
     AiAnalysisOut,
     AiStatusOut,
     AnonymousScanCreate,
+    ChatMessageCreate,
+    ChatMessageOut,
     FindingOut,
     FindingPreview,
     ProviderUsageOut,
@@ -209,6 +219,62 @@ async def authorize_target(
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+def _chat_owner(
+    request: Request,
+) -> tuple[int | None, str | None]:
+    """Resolve chat ownership from JWT/legacy header (user) or session header."""
+    user_id = _user_id_from_request(request)
+    if user_id is not None:
+        return user_id, None
+    session_id = request.headers.get("X-Session-Id")
+    return None, (session_id.strip() if session_id and session_id.strip() else None)
+
+
+@router.get("/chat/messages", response_model=list[ChatMessageOut], tags=["chat"])
+async def list_chat_messages(
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> list[ChatMessage]:
+    """Chat history for the current owner (user or anonymous session)."""
+    user_id, session_id = _chat_owner(request)
+    if user_id is None and session_id is None:
+        return []
+    query = select(ChatMessage)
+    if user_id is not None:
+        query = query.where(ChatMessage.user_id == user_id)
+    else:
+        query = query.where(ChatMessage.anonymous_session_id == session_id)
+    result = await session.execute(query.order_by(ChatMessage.created_at, ChatMessage.id))
+    return list(result.scalars())
+
+
+@router.post(
+    "/chat/messages",
+    response_model=ChatMessageOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["chat"],
+)
+async def create_chat_message(
+    payload: ChatMessageCreate,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> ChatMessage:
+    """Append a chat message to the current owner's history."""
+    user_id, session_id = _chat_owner(request)
+    message = ChatMessage(
+        user_id=user_id,
+        anonymous_session_id=None if user_id is not None else session_id,
+        role=payload.role,
+        text=payload.text,
+        status=payload.status,
+        scan_id=payload.scan_id,
+    )
+    session.add(message)
+    await session.commit()
+    await session.refresh(message)
+    return message
 
 
 @router.post("/scans", response_model=ScanOut, status_code=status.HTTP_201_CREATED, tags=["scans"])

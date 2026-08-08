@@ -1,6 +1,7 @@
 """ORM models. Import all models here so Alembic autogenerate can see them."""
 
 from app.models.ai import AiAnalysis, AiProviderUsage
+from app.models.chat import ChatMessage
 from app.models.finding import Confidence, Finding, Severity
 from app.models.project import Project
 from app.models.scan import Scan, ScanProfile, ScanStatus
@@ -11,6 +12,7 @@ from app.models.user import User, UserRole
 __all__ = [
     "AiAnalysis",
     "AiProviderUsage",
+    "ChatMessage",
     "Confidence",
     "Finding",
     "Project",

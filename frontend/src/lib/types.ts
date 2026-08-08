@@ -117,6 +117,17 @@ export interface ClaimResult {
   remaining_anonymous: number;
 }
 
+export type ChatRole = "user" | "assistant" | "error" | "result";
+
+export interface ChatMessage {
+  id: number;
+  role: ChatRole;
+  text: string | null;
+  status: string | null;
+  scan_id: number | null;
+  created_at: string;
+}
+
 export interface TargetOut {
   id: number;
   project_id: number;

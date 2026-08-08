@@ -232,3 +232,68 @@ class TestClaim:
         )
         assert response.status_code == 200
         assert response.json()["claimed_scan_ids"] == []
+
+
+class TestChatMessages:
+    """Persisted chat history scoped per owner, moved on claim."""
+
+    async def test_anonymous_chat_isolated_per_session(self, client):
+        resp = await client.post(
+            "/api/v1/chat/messages",
+            headers={"X-Session-Id": "chat-anon-a"},
+            json={"role": "user", "text": "https://example.com"},
+        )
+        assert resp.status_code == 201, resp.text
+        msg = resp.json()
+        assert msg["role"] == "user"
+        assert msg["text"] == "https://example.com"
+
+        resp = await client.post(
+            "/api/v1/chat/messages",
+            headers={"X-Session-Id": "chat-anon-a"},
+            json={"role": "assistant", "text": "Scan #1 started", "status": "running"},
+        )
+        assert resp.status_code == 201
+
+        # A different anonymous session sees nothing.
+        other = await client.get(
+            "/api/v1/chat/messages", headers={"X-Session-Id": "chat-anon-b"}
+        )
+        assert other.json() == []
+
+        mine = await client.get(
+            "/api/v1/chat/messages", headers={"X-Session-Id": "chat-anon-a"}
+        )
+        assert len(mine.json()) == 2
+        assert mine.json()[0]["text"] == "https://example.com"
+
+    async def test_claim_moves_chat_to_user(self, client):
+        await client.post(
+            "/api/v1/chat/messages",
+            headers={"X-Session-Id": "chat-claim-session"},
+            json={"role": "user", "text": "https://example.org"},
+        )
+
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "chat-owner@example.com", "password": "secure-pass-123"},
+        )
+        token = reg.json()["access_token"]
+        await client.post(
+            "/api/v1/auth/claim",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"anonymous_session_id": "chat-claim-session"},
+        )
+
+        # Anonymous session no longer owns the messages.
+        anon = await client.get(
+            "/api/v1/chat/messages", headers={"X-Session-Id": "chat-claim-session"}
+        )
+        assert anon.json() == []
+
+        # The authenticated user now sees them.
+        owned = await client.get(
+            "/api/v1/chat/messages", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert len(owned.json()) == 1
+        assert owned.json()[0]["text"] == "https://example.org"

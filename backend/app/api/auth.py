@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models import Scan, User, UserRole
+from app.models import ChatMessage, Scan, User, UserRole
 from app.schemas.auth import ClaimRequest, ClaimResult, TokenOut, UserLogin, UserOut, UserRegister
 from app.services.security import (
     create_access_token,
@@ -93,6 +93,33 @@ async def _claim_scans(
     return claimed
 
 
+async def _claim_chat_messages(
+    session: AsyncSession, user_id: int, anonymous_session_id: str | None
+) -> int:
+    """Move anonymous-session chat messages to the user (PRD section 37)."""
+    if not anonymous_session_id:
+        return 0
+    result = await session.execute(
+        select(ChatMessage).where(
+            ChatMessage.anonymous_session_id == anonymous_session_id,
+            ChatMessage.user_id.is_(None),
+        )
+    )
+    messages = list(result.scalars())
+    for message in messages:
+        message.user_id = user_id
+        message.anonymous_session_id = None
+    if messages:
+        await session.flush()
+        logger.info(
+            "auth_claim user_id=%s anonymous_session_id=%s claimed_chat_messages=%s",
+            user_id,
+            anonymous_session_id,
+            len(messages),
+        )
+    return len(messages)
+
+
 def _token_response(user: User) -> TokenOut:
     return TokenOut(
         access_token=create_access_token(user.id),
@@ -155,6 +182,7 @@ async def claim_anonymous_scans(
     user: User = Depends(get_current_user),
 ) -> ClaimResult:
     claimed = await _claim_scans(session, user.id, payload.anonymous_session_id)
+    await _claim_chat_messages(session, user.id, payload.anonymous_session_id)
     await session.commit()
     remaining = await session.execute(
         select(Scan).where(Scan.anonymous_session_id == payload.anonymous_session_id)

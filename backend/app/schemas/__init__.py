@@ -2,6 +2,7 @@
 
 from app.schemas.ai import AiAnalysisOut, AiStatusOut, ProviderUsageOut
 from app.schemas.auth import ClaimRequest, ClaimResult, TokenOut, UserLogin, UserOut, UserRegister
+from app.schemas.chat import ChatMessageCreate, ChatMessageOut
 from app.schemas.finding import FindingOut, FindingPreview
 from app.schemas.scan import (
     AnonymousScanCreate,
@@ -16,6 +17,8 @@ __all__ = [
     "AiAnalysisOut",
     "AiStatusOut",
     "AnonymousScanCreate",
+    "ChatMessageCreate",
+    "ChatMessageOut",
     "ClaimRequest",
     "ClaimResult",
     "FindingOut",

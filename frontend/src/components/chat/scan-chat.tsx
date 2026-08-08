@@ -73,7 +73,18 @@ export function ScanChat({
     });
   }, [messages, progress]);
 
-  const push = (m: Message) => setMessages((prev) => [...prev, m]);
+  const persistMessage = (m: Message) => {
+    const payload =
+      m.role === "result"
+        ? { role: m.role, scan_id: m.scan.id }
+        : { role: m.role, text: m.text, status: "status" in m ? m.status ?? null : null };
+    void api.createChatMessage(payload).catch(() => {});
+  };
+
+  const push = (m: Message) => {
+    setMessages((prev) => [...prev, m]);
+    persistMessage(m);
+  };
 
   const resumeScan = async (scanId: number) => {
     let scan: ScanPreview;
@@ -127,6 +138,7 @@ export function ScanChat({
       ...prev.filter((m) => m.role !== "error"),
       { role: "user", text: parsed.toString() },
     ]);
+    persistMessage({ role: "user", text: parsed.toString() });
     setUrl("");
 
     const sessionId = getSessionId();
@@ -212,7 +224,7 @@ export function ScanChat({
     try {
       const scan = (await api.getScan(scanId, "preview")) as ScanPreview;
       const findings = (await api.listFindings(scanId, "preview")) as FindingPreview[];
-      setMessages((prev) => [...prev, { role: "result", scan, findings }]);
+      push({ role: "result", scan, findings });
     } catch (err) {
       push({ role: "error", text: apiError(err) });
     }
@@ -220,10 +232,63 @@ export function ScanChat({
   };
 
   useEffect(() => {
-    if (initialScanId != null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void resumeScan(initialScanId);
-    }
+    let cancelled = false;
+
+    const restore = async () => {
+      let saved: Awaited<ReturnType<typeof api.listChatMessages>> = [];
+      try {
+        saved = await api.listChatMessages();
+      } catch {
+        saved = [];
+      }
+      if (cancelled) return;
+
+      const restored: Message[] = [];
+      for (const m of saved) {
+        if (m.role === "result" && m.scan_id != null) {
+          try {
+            const [scan, findings] = await Promise.all([
+              api.getScan(m.scan_id, "preview"),
+              api.listFindings(m.scan_id, "preview"),
+            ]);
+            restored.push({
+              role: "result",
+              scan: scan as ScanPreview,
+              findings: findings as FindingPreview[],
+            });
+          } catch {
+            restored.push({ role: "error", text: `Could not reload scan #${m.scan_id}.` });
+          }
+        } else if (m.role === "user") {
+          restored.push({ role: "user", text: m.text || "" });
+        } else if (m.role === "error") {
+          restored.push({ role: "error", text: m.text || "Something went wrong." });
+        } else {
+          restored.push({
+            role: "assistant",
+            text: m.text || "",
+            status: m.status ?? undefined,
+          });
+        }
+      }
+
+      if (cancelled) return;
+      setMessages(restored);
+
+      const alreadyShown =
+        initialScanId != null &&
+        restored.some(
+          (m) => m.role === "result" && m.scan.id === initialScanId,
+        );
+      if (initialScanId != null && restored.length === 0 && !alreadyShown) {
+        void resumeScan(initialScanId);
+      }
+    };
+
+    void restore();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialScanId]);
 

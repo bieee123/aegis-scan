@@ -6,6 +6,8 @@ import type {
   AiAnalysisOut,
   AiConfigStatus,
   AiStatusOut,
+  ChatMessage,
+  ChatRole,
   ClaimResult,
   FindingOut,
   FindingPreview,
@@ -119,6 +121,21 @@ export const api = {
   },
   async me(): Promise<UserOut> {
     const { data } = await client.get<UserOut>("/api/v1/auth/me");
+    return data;
+  },
+
+  // ---- Chat ----
+  async listChatMessages(): Promise<ChatMessage[]> {
+    const { data } = await client.get<ChatMessage[]>("/api/v1/chat/messages");
+    return data;
+  },
+  async createChatMessage(payload: {
+    role: ChatRole;
+    text?: string | null;
+    status?: string | null;
+    scan_id?: number | null;
+  }): Promise<ChatMessage> {
+    const { data } = await client.post<ChatMessage>("/api/v1/chat/messages", payload);
     return data;
   },
 
