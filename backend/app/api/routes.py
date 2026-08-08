@@ -435,16 +435,30 @@ async def create_anonymous_scan(
 
 @router.get("/scans", response_model=list[ScanPreview], tags=["scans"])
 async def list_scans(
+    request: Request,
     limit: int = 10,
     offset: int = 0,
+    owner: Literal["me"] | None = None,
     session: AsyncSession = Depends(get_db),
 ) -> list[ScanPreview]:
-    """Recent scan summaries (public preview mode) for the landing page."""
+    """Recent scan summaries (public preview mode) for the landing page.
+
+    When `owner=me`, restrict to scans owned by the authenticated user
+    (JWT / X-User-Id) or the anonymous session (X-Session-Id).
+    """
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
-    result = await session.execute(
-        select(Scan).order_by(Scan.created_at.desc()).offset(offset).limit(limit)
-    )
+    stmt = select(Scan).order_by(Scan.created_at.desc()).offset(offset).limit(limit)
+    if owner == "me":
+        user_id = _user_id_from_request(request)
+        session_id = request.headers.get("X-Session-Id")
+        if user_id is not None:
+            stmt = stmt.where(Scan.user_id == user_id)
+        elif session_id:
+            stmt = stmt.where(Scan.anonymous_session_id == session_id)
+        else:
+            return []
+    result = await session.execute(stmt)
     return [_scan_preview(scan) for scan in result.scalars()]
 
 

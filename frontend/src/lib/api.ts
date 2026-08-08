@@ -151,9 +151,12 @@ export const api = {
     });
     return data;
   },
-  async listScans(limit = 20): Promise<ScanPreview[]> {
+  async listScans(
+    limit = 20,
+    owner?: "me",
+  ): Promise<ScanPreview[]> {
     const { data } = await client.get<ScanPreview[]>("/api/v1/scans", {
-      params: { limit },
+      params: { limit, ...(owner ? { owner } : {}) },
     });
     return data;
   },

@@ -162,6 +162,27 @@ class TestScanViews:
         assert item["recon_teaser"]["server"] == "nginx"
         assert "Next.js" in item["recon_teaser"]["technologies"]
 
+    async def test_list_scans_owner_me_filters_by_session(self, client):
+        scan_id = await _seed_scan_with_findings(client._db_factory)
+
+        mine = await client.get(
+            "/api/v1/scans?limit=100&owner=me",
+            headers={"X-Session-Id": "anon-secret"},
+        )
+        assert mine.status_code == 200
+        ids = [item["id"] for item in mine.json()]
+        assert scan_id in ids
+
+        others = await client.get(
+            "/api/v1/scans?limit=100&owner=me",
+            headers={"X-Session-Id": "another-session"},
+        )
+        assert scan_id not in [item["id"] for item in others.json()]
+
+        anonymous = await client.get("/api/v1/scans?limit=100&owner=me")
+        assert anonymous.status_code == 200
+        assert anonymous.json() == []
+
     async def test_scan_preview_omits_raw_recon_and_ownership(self, client):
         scan_id = await _seed_scan_with_findings(client._db_factory)
         response = await client.get(f"/api/v1/scans/{scan_id}?view=preview")
