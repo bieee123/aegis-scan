@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import Project, Scan, Target, User
+from app.models import AiProviderUsage, Project, Scan, Target, User
 
 
 @pytest_asyncio.fixture
@@ -232,6 +232,101 @@ class TestClaim:
         )
         assert response.status_code == 200
         assert response.json()["claimed_scan_ids"] == []
+
+    async def test_claim_moves_anonymous_ai_usage_to_user(self, client):
+        async with client._db_factory() as session:
+            session.add(
+                AiProviderUsage(
+                    provider="openai",
+                    model="gpt-4o",
+                    anonymous_session_id="claim-usage-1",
+                    requests=10,
+                    successes=10,
+                    failures=0,
+                    rate_limit_hits=0,
+                    tokens_used=500,
+                )
+            )
+            await session.commit()
+
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "usage-claimer@example.com", "password": "secure-pass-123"},
+        )
+        token = reg.json()["access_token"]
+        user_id = reg.json()["user"]["id"]
+
+        response = await client.post(
+            "/api/v1/auth/claim",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"anonymous_session_id": "claim-usage-1"},
+        )
+        assert response.status_code == 200
+
+        async with client._db_factory() as session:
+            rows = (
+                await session.execute(select(AiProviderUsage))
+            ).scalars().all()
+        assert len(rows) == 1
+        assert rows[0].user_id == user_id
+        assert rows[0].anonymous_session_id is None
+        assert rows[0].requests == 10
+
+    async def test_claim_merges_ai_usage_into_existing_user_rows(self, client):
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "merge-claimer@example.com", "password": "secure-pass-123"},
+        )
+        token = reg.json()["access_token"]
+        user_id = reg.json()["user"]["id"]
+
+        async with client._db_factory() as session:
+            session.add(
+                AiProviderUsage(
+                    provider="openai",
+                    model="gpt-4o",
+                    user_id=user_id,
+                    anonymous_session_id=None,
+                    requests=5,
+                    successes=5,
+                    failures=0,
+                    rate_limit_hits=0,
+                    tokens_used=250,
+                )
+            )
+            session.add(
+                AiProviderUsage(
+                    provider="openai",
+                    model="gpt-4o",
+                    user_id=None,
+                    anonymous_session_id="claim-usage-2",
+                    requests=7,
+                    successes=6,
+                    failures=1,
+                    rate_limit_hits=0,
+                    tokens_used=100,
+                )
+            )
+            await session.commit()
+
+        response = await client.post(
+            "/api/v1/auth/claim",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"anonymous_session_id": "claim-usage-2"},
+        )
+        assert response.status_code == 200
+
+        async with client._db_factory() as session:
+            rows = (
+                await session.execute(
+                    select(AiProviderUsage).where(AiProviderUsage.user_id == user_id)
+                )
+            ).scalars().all()
+        assert len(rows) == 1
+        assert rows[0].requests == 12
+        assert rows[0].successes == 11
+        assert rows[0].failures == 1
+        assert rows[0].tokens_used == 350
 
 
 class TestChatMessages:

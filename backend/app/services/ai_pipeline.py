@@ -95,7 +95,7 @@ async def run_ai_analysis(
     except Exception as exc:  # noqa: BLE001 - AI must never fail the scan
         logger.exception("ai_analysis_failed scan_id=%s error=%s", scan.id, exc)
 
-    await _persist_usage(session, manager)
+    await _persist_usage(session, manager, scan)
     scan.ai_mode = manager.status
 
     for provider in manager.chain:
@@ -164,12 +164,16 @@ def _summary_row(scan_id: int, result: Any) -> AiAnalysis:
     )
 
 
-async def _persist_usage(session: AsyncSession, manager: AIManager) -> None:
+async def _persist_usage(
+    session: AsyncSession, manager: AIManager, scan: Scan
+) -> None:
     today = date.today()
     for (provider, model), counters in manager.usage_records().items():
         row = (
             await session.execute(
                 select(AiProviderUsage).where(
+                    AiProviderUsage.user_id == scan.user_id,
+                    AiProviderUsage.anonymous_session_id == scan.anonymous_session_id,
                     AiProviderUsage.provider == provider,
                     AiProviderUsage.model == model,
                     AiProviderUsage.date == today,
@@ -179,6 +183,8 @@ async def _persist_usage(session: AsyncSession, manager: AIManager) -> None:
         if row is None:
             session.add(
                 AiProviderUsage(
+                    user_id=scan.user_id,
+                    anonymous_session_id=scan.anonymous_session_id,
                     provider=provider,
                     model=model,
                     date=today,

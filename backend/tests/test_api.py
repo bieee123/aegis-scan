@@ -9,7 +9,17 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.api.routes import router
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import Confidence, Finding, Project, Scan, Severity, Target, User, UserRole
+from app.models import (
+    AiProviderUsage,
+    Confidence,
+    Finding,
+    Project,
+    Scan,
+    Severity,
+    Target,
+    User,
+    UserRole,
+)
 
 app.include_router(router)
 
@@ -249,3 +259,52 @@ class TestScanViews:
         assert body["recon"]["http"]["server"] == "nginx"
         assert body["findings"][0]["evidence"]["key"] == "AKIA..."
         assert body["security_score"] is not None
+
+
+class TestAiUsageOwnerScoping:
+    async def test_ai_usage_scoped_to_session(self, client):
+        async with client._db_factory() as session:
+            session.add(
+                AiProviderUsage(
+                    provider="openai",
+                    model="gpt-4o",
+                    anonymous_session_id="anon-secret",
+                    requests=10,
+                    successes=10,
+                    failures=0,
+                    rate_limit_hits=0,
+                    tokens_used=500,
+                )
+            )
+            session.add(
+                AiProviderUsage(
+                    provider="openai",
+                    model="gpt-4o",
+                    anonymous_session_id="another-session",
+                    requests=3,
+                    successes=2,
+                    failures=1,
+                    rate_limit_hits=0,
+                    tokens_used=100,
+                )
+            )
+            await session.commit()
+
+        mine = await client.get(
+            "/api/v1/ai/usage", headers={"X-Session-Id": "anon-secret"}
+        )
+        assert mine.status_code == 200
+        items = mine.json()
+        assert len(items) == 1
+        assert items[0]["requests"] == 10
+        assert items[0]["successes"] == 10
+
+        others = await client.get(
+            "/api/v1/ai/usage", headers={"X-Session-Id": "another-session"}
+        )
+        assert others.status_code == 200
+        assert others.json()[0]["requests"] == 3
+
+        anonymous = await client.get("/api/v1/ai/usage")
+        assert anonymous.status_code == 200
+        assert anonymous.json() == []

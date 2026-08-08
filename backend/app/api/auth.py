@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.models import ChatMessage, Scan, User, UserRole
+from app.models import AiProviderUsage, ChatMessage, Scan, User, UserRole
 from app.schemas.auth import (
     ClaimRequest,
     ClaimResult,
@@ -128,6 +128,52 @@ async def _claim_chat_messages(
     return len(messages)
 
 
+async def _claim_provider_usage(
+    session: AsyncSession, user_id: int, anonymous_session_id: str | None
+) -> int:
+    """Move anonymous-session AI usage counters to the user, merging any existing rows."""
+    if not anonymous_session_id:
+        return 0
+    result = await session.execute(
+        select(AiProviderUsage).where(
+            AiProviderUsage.anonymous_session_id == anonymous_session_id,
+            AiProviderUsage.user_id.is_(None),
+        )
+    )
+    rows = list(result.scalars())
+    for row in rows:
+        existing = (
+            await session.execute(
+                select(AiProviderUsage).where(
+                    AiProviderUsage.user_id == user_id,
+                    AiProviderUsage.anonymous_session_id.is_(None),
+                    AiProviderUsage.provider == row.provider,
+                    AiProviderUsage.model == row.model,
+                    AiProviderUsage.date == row.date,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            row.user_id = user_id
+            row.anonymous_session_id = None
+        else:
+            existing.requests += row.requests
+            existing.successes += row.successes
+            existing.failures += row.failures
+            existing.rate_limit_hits += row.rate_limit_hits
+            existing.tokens_used += row.tokens_used
+            await session.delete(row)
+    if rows:
+        await session.flush()
+        logger.info(
+            "auth_claim user_id=%s anonymous_session_id=%s claimed_provider_usage_rows=%s",
+            user_id,
+            anonymous_session_id,
+            len(rows),
+        )
+    return len(rows)
+
+
 def _token_response(user: User) -> TokenOut:
     return TokenOut(
         access_token=create_access_token(user.id),
@@ -191,6 +237,7 @@ async def claim_anonymous_scans(
 ) -> ClaimResult:
     claimed = await _claim_scans(session, user.id, payload.anonymous_session_id)
     await _claim_chat_messages(session, user.id, payload.anonymous_session_id)
+    await _claim_provider_usage(session, user.id, payload.anonymous_session_id)
     await session.commit()
     remaining = await session.execute(
         select(Scan).where(Scan.anonymous_session_id == payload.anonymous_session_id)

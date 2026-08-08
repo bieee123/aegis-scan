@@ -699,11 +699,20 @@ async def get_finding_ai_analysis(
 
 @router.get("/ai/usage", response_model=list[ProviderUsageOut], tags=["ai"])
 async def list_provider_usage(
+    request: Request,
     session: AsyncSession = Depends(get_db),
 ) -> list[AiProviderUsage]:
-    """Aggregated provider usage counters (per PRD section 40)."""
-    result = await session.execute(
-        select(AiProviderUsage)
-        .order_by(AiProviderUsage.date.desc(), AiProviderUsage.provider)
+    """Provider usage counters scoped to the current owner (JWT or session)."""
+    user_id = _user_id_from_request(request)
+    session_id = request.headers.get("X-Session-Id")
+    stmt = select(AiProviderUsage).order_by(
+        AiProviderUsage.date.desc(), AiProviderUsage.provider
     )
+    if user_id is not None:
+        stmt = stmt.where(AiProviderUsage.user_id == user_id)
+    elif session_id:
+        stmt = stmt.where(AiProviderUsage.anonymous_session_id == session_id)
+    else:
+        return []
+    result = await session.execute(stmt)
     return list(result.scalars())

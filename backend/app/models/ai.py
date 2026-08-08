@@ -49,6 +49,12 @@ class AiProviderUsage(Base):
     __tablename__ = "ai_provider_usage"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    anonymous_session_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, index=True
+    )
     provider: Mapped[str] = mapped_column(String(64))
     model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     requests: Mapped[int] = mapped_column(Integer, default=0)
@@ -60,7 +66,12 @@ class AiProviderUsage(Base):
 
     __table_args__ = (
         UniqueConstraint(
-            "provider", "model", "date", name="uq_ai_provider_usage_provider_model_date"
+            "user_id",
+            "anonymous_session_id",
+            "provider",
+            "model",
+            "date",
+            name="uq_ai_provider_usage_owner_provider_model_date",
         ),
     )
 
