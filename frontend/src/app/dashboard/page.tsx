@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecentScansList } from "@/components/dashboard/recent-scans-list";
-import { formatRelative, formatUrlPreview, scoreColor, severityClass } from "@/lib/format";
+import { formatRelative, formatUrlPreview, parseApiDate, scoreColor, severityClass } from "@/lib/format";
 import type { FullReport } from "@/lib/types";
 
 export default function DashboardHome() {
@@ -54,8 +54,8 @@ export default function DashboardHome() {
       ? Math.max(
           1,
           Math.round(
-            (new Date(latest.completed_at).getTime() -
-              new Date(latest.started_at).getTime()) /
+            ((parseApiDate(latest.completed_at)?.getTime() ?? 0) -
+              (parseApiDate(latest.started_at)?.getTime() ?? 0)) /
               1000,
           ),
         )

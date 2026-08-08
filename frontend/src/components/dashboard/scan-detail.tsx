@@ -162,6 +162,15 @@ export function ScanDetail({ scanId }: { scanId: string }) {
       .slice(0, 5);
   }, [findingsData]);
 
+  const sortedFindings = useMemo(() => {
+    return [...findingsData].sort(
+      (a, b) =>
+        (SEVERITY_RANK[a.severity.toLowerCase()] ?? 9) -
+          (SEVERITY_RANK[b.severity.toLowerCase()] ?? 9) ||
+        a.title.localeCompare(b.title),
+    );
+  }, [findingsData]);
+
   const severityChart = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const f of findingsData) counts[f.severity] = (counts[f.severity] || 0) + 1;
@@ -454,7 +463,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
           {findingsData.length === 0 && (
             <p className="text-sm text-muted-foreground">No findings for this scan.</p>
           )}
-          {findingsData.map((f) => {
+          {sortedFindings.map((f) => {
             const open = selectedFinding === f.id;
             return (
               <Card key={f.id}>

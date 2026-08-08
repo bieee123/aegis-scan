@@ -48,9 +48,16 @@ export function scoreLabel(score: number | null | undefined): string {
   return "Critical";
 }
 
+export function parseApiDate(dateIso: string | null): Date | null {
+  if (!dateIso) return null;
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(dateIso);
+  return new Date(hasZone ? dateIso : `${dateIso}Z`);
+}
+
 export function formatRelative(dateIso: string | null): string {
   if (!dateIso) return "—";
-  const date = new Date(dateIso);
+  const date = parseApiDate(dateIso);
+  if (!date || Number.isNaN(date.getTime())) return "—";
   const diffMs = Date.now() - date.getTime();
   const mins = Math.floor(diffMs / 60_000);
   if (mins < 1) return "just now";
@@ -64,7 +71,9 @@ export function formatRelative(dateIso: string | null): string {
 
 export function formatDateTime(dateIso: string | null): string {
   if (!dateIso) return "—";
-  return new Date(dateIso).toLocaleString();
+  const date = parseApiDate(dateIso);
+  if (!date || Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString();
 }
 
 export function formatUrlPreview(url: string | undefined): string {
@@ -87,7 +96,8 @@ export function groupByDate(scans: ScanPreview[]) {
   const older: ScanPreview[] = [];
 
   for (const s of scans) {
-    const created = new Date(s.created_at);
+    const created = parseApiDate(s.created_at);
+    if (!created) continue;
     if (created >= startToday) today.push(s);
     else if (created >= start7) week.push(s);
     else older.push(s);

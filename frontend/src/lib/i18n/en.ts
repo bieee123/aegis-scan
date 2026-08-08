@@ -23,7 +23,20 @@ export type I18nKey =
   | "settings.chinese"
   | "profile.title"
   | "profile.subtitle"
-  | "profile.placeholder";
+  | "profile.placeholder"
+  | "profile.memberSince"
+  | "profile.role"
+  | "profile.stats"
+  | "profile.totalScans"
+  | "profile.completedScans"
+  | "profile.latestScore"
+  | "profile.averageScore"
+  | "profile.recentScans"
+  | "profile.noScans"
+  | "profile.role.admin"
+  | "profile.role.user"
+  | "profile.role.guest"
+  | "profile.role.editor";
 
 export type Messages = Record<I18nKey, string>;
 
@@ -53,4 +66,17 @@ export const en: Messages = {
   "profile.title": "Profile",
   "profile.subtitle": "Your account details.",
   "profile.placeholder": "Profile page is coming soon.",
+  "profile.memberSince": "Member since",
+  "profile.role": "Role",
+  "profile.stats": "Scan statistics",
+  "profile.totalScans": "Total scans",
+  "profile.completedScans": "Completed",
+  "profile.latestScore": "Latest score",
+  "profile.averageScore": "Average score",
+  "profile.recentScans": "Recent scans",
+  "profile.noScans": "No scans yet.",
+  "profile.role.admin": "Admin",
+  "profile.role.user": "User",
+  "profile.role.guest": "Guest",
+  "profile.role.editor": "Editor",
 };
