@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -7,16 +7,16 @@ import { formatUrlPreview, groupByDate, scoreColor } from "@/lib/format";
 import type { ScanStatus } from "@/lib/types";
 
 const STATUS_DOT: Record<ScanStatus, string> = {
-  QUEUED: "bg-slate-400",
-  INITIALIZING: "bg-slate-400",
+  QUEUED: "bg-muted-foreground",
+  INITIALIZING: "bg-muted-foreground",
   RECON: "bg-blue-500",
   SCANNING: "bg-blue-500",
   ANALYZING: "bg-blue-500",
   GENERATING_REPORT: "bg-blue-500",
-  COMPLETED: "bg-emerald-500",
+  COMPLETED: "bg-emerald-500/150",
   COMPLETED_WITH_WARNINGS: "bg-amber-500",
   FAILED: "bg-red-500",
-  CANCELLED: "bg-slate-400",
+  CANCELLED: "bg-muted-foreground",
 };
 
 export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
@@ -35,10 +35,10 @@ export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
             key={s.id}
             href={`/dashboard/scans/${s.id}`}
             title={formatUrlPreview(s.recon_teaser?.url)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-200"
+            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent"
           >
             <span
-              className={`h-2 w-2 rounded-full ${STATUS_DOT[s.status] || "bg-slate-400"}`}
+              className={`h-2 w-2 rounded-full ${STATUS_DOT[s.status] || "bg-muted-foreground"}`}
             />
           </Link>
         ))}
@@ -52,7 +52,7 @@ export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
         (group) =>
           group.items.length > 0 && (
             <div key={group.label}>
-              <p className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+              <p className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 {group.label}
               </p>
               <div className="space-y-0.5">
@@ -60,12 +60,12 @@ export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
                   <Link
                     key={s.id}
                     href={`/dashboard/scans/${s.id}`}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-200/70"
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
                   >
                     <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[s.status] || "bg-slate-400"}`}
+                      className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[s.status] || "bg-muted-foreground"}`}
                     />
-                    <span className="min-w-0 flex-1 truncate text-xs text-slate-700">
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">
                       {formatUrlPreview(s.recon_teaser?.url)}
                     </span>
                     {s.security_score != null && (
@@ -83,7 +83,7 @@ export function RecentScansList({ iconOnly }: { iconOnly?: boolean }) {
           ),
       )}
       {data && data.length === 0 && (
-        <p className="px-2 text-xs text-slate-500">No scans yet.</p>
+        <p className="px-2 text-xs text-muted-foreground">No scans yet.</p>
       )}
     </div>
   );

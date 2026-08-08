@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,10 +11,11 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useI18n, type I18nKey } from "@/lib/i18n";
 
 export type NavItem = {
   href: string;
-  label: string;
+  label: I18nKey;
   icon: "chat" | "home" | "projects" | "settings" | "ai" | "security";
 };
 
@@ -44,6 +45,7 @@ export function NavItems({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <nav className="space-y-0.5">
@@ -55,19 +57,19 @@ export function NavItems({
             href={item.href}
             className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
               active
-                ? "bg-emerald-50 text-emerald-700"
-                : "text-slate-700 hover:bg-slate-100"
+                ? "bg-emerald-500/150/15 text-emerald-500"
+                : "text-foreground hover:bg-accent"
             } ${collapsed ? "justify-center" : ""}`}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {!collapsed && <span className="truncate">{item.label}</span>}
+            {!collapsed && <span className="truncate">{t(item.label)}</span>}
           </Link>
         );
         if (!collapsed) return <div key={item.href}>{button}</div>;
         return (
           <Tooltip key={item.href}>
             <TooltipTrigger render={button} />
-            <TooltipContent side="right">{item.label}</TooltipContent>
+            <TooltipContent side="right">{t(item.label)}</TooltipContent>
           </Tooltip>
         );
       })}

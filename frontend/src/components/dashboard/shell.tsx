@@ -29,7 +29,7 @@ export function DashboardShell({
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar collapsed={collapsed} onToggle={toggle} />
       <main
         className={`flex min-w-0 flex-1 flex-col ${
