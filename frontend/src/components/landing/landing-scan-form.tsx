@@ -82,7 +82,7 @@ export function LandingScanForm() {
               onValueChange={(v) => setProfile(v as ScanProfile)}
               disabled={running}
             >
-              <SelectTrigger className="h-11 w-28 text-xs">
+              <SelectTrigger className="h-11 w-28 text-xs data-[size=default]:h-11">
                 <SelectValue placeholder="Profile" />
               </SelectTrigger>
               <SelectContent>

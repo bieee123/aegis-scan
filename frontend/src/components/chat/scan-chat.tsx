@@ -441,7 +441,7 @@ function Composer({
           onValueChange={(v) => setProfile(v as ScanProfile)}
           disabled={running}
         >
-          <SelectTrigger className="h-10 w-28 text-xs">
+          <SelectTrigger className="h-10 w-28 text-xs data-[size=default]:h-10">
             <SelectValue placeholder="Profile" />
           </SelectTrigger>
           <SelectContent>
