@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "@/components/dashboard/sidebar";
 
 const SIDEBAR_KEY = "aegisscan.sidebar";
@@ -12,10 +12,13 @@ export function DashboardShell({
   children: React.ReactNode;
   padded?: boolean;
 }) {
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(SIDEBAR_KEY) === "collapsed";
-  });
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCollapsed(window.localStorage.getItem(SIDEBAR_KEY) === "collapsed");
+  }, []);
 
   const toggle = useCallback(() => {
     setCollapsed((prev) => {
