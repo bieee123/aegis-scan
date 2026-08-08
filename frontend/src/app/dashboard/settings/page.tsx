@@ -34,7 +34,7 @@ function SettingsPageInner() {
           router.replace(`/dashboard/settings?tab=${v}`, { scroll: false });
         }}
       >
-        <TabsList>
+        <TabsList className="mb-6 flex flex-wrap gap-1">
           <TabsTrigger value="account">Account</TabsTrigger>
           <TabsTrigger value="ai">AI</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>

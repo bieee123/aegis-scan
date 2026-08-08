@@ -165,7 +165,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-8">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -215,7 +215,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="flex flex-wrap">
+        <TabsList className="mb-6 flex flex-wrap gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="findings">Findings</TabsTrigger>
           <TabsTrigger value="recon">Recon</TabsTrigger>
@@ -225,7 +225,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid max-w-5xl gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-slate-600">
@@ -235,13 +235,13 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               <CardContent>
                 {scanData ? (
                   <div
-                    className="text-5xl font-bold"
+                    className="text-4xl font-bold"
                     style={{ color: scoreColor(scanData.security_score) }}
                   >
                     {scanData.security_score ?? "—"}
                   </div>
                 ) : (
-                  <Skeleton className="h-12 w-20" />
+                  <Skeleton className="h-10 w-16" />
                 )}
                 <p className="mt-1 text-xs text-slate-500">out of 100</p>
               </CardContent>
@@ -256,15 +256,15 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               <CardContent>
                 {severityChart.length > 0 ? (
                   <div className="flex items-center gap-4">
-                    <div className="h-28 w-28">
+                    <div className="h-24 w-24 shrink-0">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
                             data={severityChart}
                             dataKey="value"
                             nameKey="name"
-                            innerRadius={30}
-                            outerRadius={50}
+                            innerRadius={26}
+                            outerRadius={44}
                             paddingAngle={2}
                           >
                             {severityChart.map((entry) => (
@@ -275,14 +275,14 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       {severityChart.map((e) => (
                         <div
                           key={e.name}
                           className="flex items-center gap-2 text-xs"
                         >
                           <span
-                            className="h-2.5 w-2.5 rounded-sm"
+                            className="h-2.5 w-2.5 shrink-0 rounded-sm"
                             style={{ background: severityColor(e.name) }}
                           />
                           <span className="capitalize text-slate-600">{e.name}</span>
