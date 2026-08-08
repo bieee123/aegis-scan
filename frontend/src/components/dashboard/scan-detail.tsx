@@ -13,6 +13,7 @@ import {
   Globe,
   Lock,
   Network,
+  ShieldAlert,
   Waypoints,
 } from "lucide-react";
 import {
@@ -97,9 +98,18 @@ const STATUS_BADGE: Record<ScanStatus, string> = {
   CANCELLED: "bg-muted text-muted-foreground",
 };
 
+const SEVERITY_RANK: Record<string, number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
+};
+
 export function ScanDetail({ scanId }: { scanId: string }) {
   const [selectedFinding, setSelectedFinding] = useState<number | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
   const scan = useQuery({
     queryKey: ["scan", scanId],
@@ -138,6 +148,19 @@ export function ScanDetail({ scanId }: { scanId: string }) {
     report.data && "recon" in report.data ? (report.data as FullReport) : null;
   const recon = (fullReport?.recon ?? scanData?.recon ?? null) as Recon | null;
   const aiAnalyses: AiAnalysisOut[] = fullReport?.ai_analyses ?? [];
+  const executiveSummary = aiAnalyses.find(
+    (a) => a.analysis_type === "executive_summary",
+  );
+
+  const topFindings = useMemo(() => {
+    return [...findingsData]
+      .sort(
+        (a, b) =>
+          (SEVERITY_RANK[a.severity.toLowerCase()] ?? 9) -
+          (SEVERITY_RANK[b.severity.toLowerCase()] ?? 9),
+      )
+      .slice(0, 5);
+  }, [findingsData]);
 
   const severityChart = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -213,7 +236,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6 flex flex-wrap gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="findings">Findings</TabsTrigger>
@@ -313,6 +336,118 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             </Card>
           </div>
 
+          {executiveSummary && (
+            <Card className="border-emerald-200 bg-emerald-500/15/40">
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-sm text-emerald-800">
+                  <BrainCircuit className="h-4 w-4" /> Executive summary
+                  <Badge variant="outline" className="ml-auto text-[10px]">
+                    {executiveSummary.provider}
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {executiveSummary.summary && (
+                  <p className="whitespace-pre-wrap text-emerald-900">
+                    {executiveSummary.summary}
+                  </p>
+                )}
+                {executiveSummary.impact && (
+                  <p className="whitespace-pre-wrap text-xs text-emerald-800">
+                    <span className="font-medium">Impact: </span>
+                    {executiveSummary.impact}
+                  </p>
+                )}
+                {executiveSummary.remediation && (
+                  <p className="whitespace-pre-wrap text-xs text-emerald-800">
+                    <span className="font-medium">Remediation: </span>
+                    {executiveSummary.remediation}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <ShieldAlert className="h-4 w-4" />
+                Top findings ({findingsData.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {topFindings.map((f) => (
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: severityColor(f.severity) }}
+                    />
+                    <span className="truncate text-sm text-foreground">{f.title}</span>
+                  </div>
+                  <Badge className={`border text-[10px] uppercase ${severityClass(f.severity)}`}>
+                    {f.severity}
+                  </Badge>
+                </div>
+              ))}
+              {findingsData.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => setActiveTab("findings")}
+                >
+                  View all findings
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Technologies</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(recon?.technology?.technologies || {}).map(
+                    ([name, version]) => (
+                      <Badge key={name} variant="secondary">
+                        {name}
+                        {version ? ` ${version}` : ""}
+                      </Badge>
+                    ),
+                  )}
+                  {Object.keys(recon?.technology?.technologies || {}).length === 0 && (
+                    <p className="text-sm text-muted-foreground">None detected.</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Security headers</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {(recon?.headers?.security_headers_found || []).map((h: string) => (
+                    <Badge key={h} variant="outline" className="font-mono text-xs">
+                      {h}
+                    </Badge>
+                  ))}
+                  {(!recon?.headers?.security_headers_found ||
+                    recon.headers.security_headers_found.length === 0) && (
+                    <p className="text-sm text-muted-foreground">None found.</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="findings" className="space-y-3">
