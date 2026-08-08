@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -179,7 +179,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             )}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Scan #{scanId} Â· created {scanData ? formatRelative(scanData.created_at) : "â€¦"}
+            Scan #{scanId} · created {scanData ? formatRelative(scanData.created_at) : "…"}
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "web"}
           >
             <FileText className="mr-1.5 h-4 w-4" />
-            {downloading === "web" ? "â€¦" : "Web report"}
+            {downloading === "web" ? "…" : "Web report"}
           </Button>
           <Button
             variant="outline"
@@ -200,7 +200,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "pdf"}
           >
             <Download className="mr-1.5 h-4 w-4" />
-            {downloading === "pdf" ? "â€¦" : "PDF"}
+            {downloading === "pdf" ? "…" : "PDF"}
           </Button>
           <Button
             variant="outline"
@@ -209,7 +209,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "json"}
           >
             <FileJson className="mr-1.5 h-4 w-4" />
-            {downloading === "json" ? "â€¦" : "JSON"}
+            {downloading === "json" ? "…" : "JSON"}
           </Button>
         </div>
       </div>
@@ -238,7 +238,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                     className="text-4xl font-bold"
                     style={{ color: scoreColor(scanData.security_score) }}
                   >
-                    {scanData.security_score ?? "â€”"}
+                    {scanData.security_score ?? "—"}
                   </div>
                 ) : (
                   <Skeleton className="h-10 w-16" />
@@ -306,10 +306,10 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
-                <Row label="Profile" value={scanData?.profile || "â€”"} />
+                <Row label="Profile" value={scanData?.profile || "—"} />
                 <Row label="Started" value={formatDateTime(scanData?.started_at || null)} />
                 <Row label="Completed" value={formatDateTime(scanData?.completed_at || null)} />
-                <Row label="Target URL" value={recon?.http?.url || "â€”"} />
+                <Row label="Target URL" value={recon?.http?.url || "—"} />
               </CardContent>
             </Card>
           </div>
@@ -676,7 +676,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                 <div className="pt-2">
                   <Progress value={job.data.progress} className="h-1.5" />
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {job.data.progress}% Â· {job.data.message || "Scan in progress"}
+                    {job.data.progress}% · {job.data.message || "Scan in progress"}
                   </p>
                 </div>
               )}
@@ -694,11 +694,11 @@ export function ScanDetail({ scanId }: { scanId: string }) {
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  if (value === null || value === undefined || value === "" || value === "â€”") {
+  if (value === null || value === undefined || value === "" || value === "—") {
     return (
       <div className="flex justify-between gap-4">
         <span className="text-muted-foreground">{label}</span>
-        <span className="text-muted-foreground">â€”</span>
+        <span className="text-muted-foreground">—</span>
       </div>
     );
   }

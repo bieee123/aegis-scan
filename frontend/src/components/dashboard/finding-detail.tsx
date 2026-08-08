@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -127,7 +127,7 @@ export function FindingDetail({
       )}
 
       {scanId && findings.isLoading && (
-        <p className="text-sm text-muted-foreground">Loading findingâ€¦</p>
+        <p className="text-sm text-muted-foreground">Loading finding…</p>
       )}
 
       {finding && (

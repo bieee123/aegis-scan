@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -73,7 +73,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
                 {target.data.authorization_confirmed ? "Confirmed" : "Not confirmed"}
               </Badge>
             ) : (
-              <span className="text-sm text-muted-foreground">â€¦</span>
+              <span className="text-sm text-muted-foreground">…</span>
             )}
           </CardContent>
         </Card>
@@ -93,7 +93,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
           </CardHeader>
           <CardContent>
             <span className="text-sm text-foreground">
-              {target.data ? formatDateTime(target.data.created_at) : "â€¦"}
+              {target.data ? formatDateTime(target.data.created_at) : "…"}
             </span>
           </CardContent>
         </Card>
@@ -113,7 +113,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="text-sm text-foreground">
-                  Scan #{s.id} Â· {s.profile}
+                  Scan #{s.id} · {s.profile}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">

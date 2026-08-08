@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -85,10 +85,10 @@ export default function DashboardHome() {
                   className="text-3xl font-bold"
                   style={{ color: scoreColor(latest.security_score) }}
                 >
-                  {latest.security_score ?? "â€”"}
+                  {latest.security_score ?? "—"}
                 </span>
                 <p className="text-xs text-muted-foreground">
-                  {formatUrlPreview(latest.recon_teaser?.url)} Â· {latest.profile}
+                  {formatUrlPreview(latest.recon_teaser?.url)} · {latest.profile}
                 </p>
               </>
             ) : scans.isLoading ? (
@@ -108,7 +108,7 @@ export default function DashboardHome() {
           </CardHeader>
           <CardContent>
             <span className="text-3xl font-bold text-foreground">
-              {full ? findings.length : "â€”"}
+              {full ? findings.length : "—"}
             </span>
             <div className="mt-1 flex flex-wrap gap-1">
               {Object.entries(severityCounts).map(([sev, count]) => (
@@ -137,7 +137,7 @@ export default function DashboardHome() {
                   {full.ai.findings_analyzed}
                 </span>
                 <p className="text-xs text-muted-foreground">
-                  findings analyzed Â· {full.ai.providers.join(", ") || "rule-based"}
+                  findings analyzed · {full.ai.providers.join(", ") || "rule-based"}
                 </p>
               </>
             ) : (
@@ -157,10 +157,10 @@ export default function DashboardHome() {
             {latest ? (
               <>
                 <span className="text-3xl font-bold text-foreground">
-                  {duration ? `${duration}s` : "â€”"}
+                  {duration ? `${duration}s` : "—"}
                 </span>
                 <p className="text-xs text-muted-foreground">
-                  {formatRelative(latest.created_at)} Â· {latest.status}
+                  {formatRelative(latest.created_at)} · {latest.status}
                 </p>
               </>
             ) : (

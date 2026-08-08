@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -141,7 +141,7 @@ export function AiTab() {
             {c ? (
               <>
                 <ConfigRow label="Enabled" value={c.enabled ? "yes" : "no"} />
-                <ConfigRow label="Provider order" value={c.provider_order.join(", ") || "â€”"} />
+                <ConfigRow label="Provider order" value={c.provider_order.join(", ") || "—"} />
                 <ConfigRow label="Max retries" value={c.max_retries} />
                 <ConfigRow label="Timeout (s)" value={c.timeout_seconds} />
                 <ConfigRow label="Max tokens" value={c.max_tokens} />
@@ -178,7 +178,7 @@ export function AiTab() {
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">{p.provider}</p>
                     <p className="text-xs text-muted-foreground">
-                      {p.model || "default"} Â· {p.successes}/{p.requests} ok Â·{" "}
+                      {p.model || "default"} · {p.successes}/{p.requests} ok ·{" "}
                       {p.tokens_used} tok
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export function AiTab() {
               className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
             >
               <span className="min-w-0 flex-1 truncate text-xs text-foreground">
-                {formatUrlPreview(s.recon_teaser?.url)} Â· #{s.id}
+                {formatUrlPreview(s.recon_teaser?.url)} · #{s.id}
               </span>
               {s.security_score != null && (
                 <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
@@ -289,7 +289,7 @@ export function AiTab() {
           ))}
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            AI analysis is never exposed in public preview â€” it appears only in full
+            AI analysis is never exposed in public preview — it appears only in full
             scan details for the scan owner.
           </p>
         </CardContent>

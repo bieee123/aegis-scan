@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { ArrowRight, Gauge, Server } from "lucide-react";
@@ -72,7 +72,7 @@ export function TeaserCard({
             )}
             {teaser?.title && (
               <span className="truncate italic text-muted-foreground">
-                â€œ{teaser.title}â€
+                “{teaser.title}”
               </span>
             )}
           </div>

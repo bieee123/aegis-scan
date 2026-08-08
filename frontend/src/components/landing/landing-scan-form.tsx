@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -96,7 +96,7 @@ export function LandingScanForm() {
               ) : (
                 <ScanLine className="mr-2 h-4 w-4" />
               )}
-              {running ? "Startingâ€¦" : "Scan"}
+              {running ? "Starting…" : "Scan"}
             </Button>
           </div>
         </div>

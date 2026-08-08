@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -28,7 +28,7 @@ const CHECKS = [
     title: "Anonymous scans are yours",
     status: "Private",
     statusClass: "bg-emerald-100 text-emerald-700",
-    body: "Scans started on the public landing page are tied to a private session. Claim them by signing up or logging in â€” nobody else can see them.",
+    body: "Scans started on the public landing page are tied to a private session. Claim them by signing up or logging in — nobody else can see them.",
   },
   {
     title: "Full details stay private",
@@ -55,7 +55,7 @@ const DATA_POLICY = [
     title: "What is owner-only",
     status: "Private",
     statusClass: "bg-emerald-100 text-emerald-700",
-    body: "Evidence payloads, remediation advice, AI analysis, recon details, and your chat history â€” returned only when you are authenticated as the scan owner.",
+    body: "Evidence payloads, remediation advice, AI analysis, recon details, and your chat history — returned only when you are authenticated as the scan owner.",
   },
 ];
 
@@ -187,7 +187,7 @@ export function SecurityTab() {
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">Signed in as</span>
-                <span className="font-medium text-foreground">{user?.email || "â€¦"}</span>
+                <span className="font-medium text-foreground">{user?.email || "…"}</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">Authentication</span>

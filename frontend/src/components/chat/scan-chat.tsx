@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +100,7 @@ export function ScanChat({
     });
     push({
       role: "assistant",
-      text: `Scan #${scanId} started â€” resuming from the landing page.`,
+      text: `Scan #${scanId} started — resuming from the landing page.`,
     });
     await pollScan(scanId);
   };
@@ -156,7 +156,7 @@ export function ScanChat({
       }
       push({
         role: "assistant",
-        text: `Scan #${created.id} started â€” scanning ${formatUrlPreview(
+        text: `Scan #${created.id} started — scanning ${formatUrlPreview(
           parsed.toString(),
         )}.`,
       });
@@ -463,7 +463,7 @@ function Composer({
           ) : (
             <Send className="mr-2 h-4 w-4" />
           )}
-          {running ? "Scanningâ€¦" : "Scan"}
+          {running ? "Scanning…" : "Scan"}
         </Button>
       </div>
 

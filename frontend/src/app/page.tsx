@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +43,7 @@ export default function Home() {
           Scan your website for vulnerabilities in seconds
         </h1>
         <p className="mt-4 max-w-xl text-base text-muted-foreground">
-          Enter a URL and get a security score with clear findings â€” no account
+          Enter a URL and get a security score with clear findings — no account
           required for a preview.
         </p>
         <div className="mt-8 w-full">

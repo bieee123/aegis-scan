@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -113,7 +113,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "web"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "web" ? "Downloadingâ€¦" : "Download"}
+              {downloading === "web" ? "Downloading…" : "Download"}
             </Button>
           </CardContent>
         </Card>
@@ -132,7 +132,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "pdf"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "pdf" ? "Downloadingâ€¦" : "Download"}
+              {downloading === "pdf" ? "Downloading…" : "Download"}
             </Button>
           </CardContent>
         </Card>
@@ -151,7 +151,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "json"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "json" ? "Downloadingâ€¦" : "Download"}
+              {downloading === "json" ? "Downloading…" : "Download"}
             </Button>
           </CardContent>
         </Card>

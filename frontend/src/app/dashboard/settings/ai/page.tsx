@@ -1,4 +1,4 @@
-﻿import { AiTab } from "@/components/settings/ai-tab";
+import { AiTab } from "@/components/settings/ai-tab";
 
 export default function AiSettingsPage() {
   return (
