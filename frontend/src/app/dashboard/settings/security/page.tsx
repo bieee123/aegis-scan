@@ -1,5 +1,15 @@
-import { redirect } from "next/navigation";
+import { SecurityTab } from "@/components/settings/security-tab";
 
 export default function SecuritySettingsPage() {
-  redirect("/dashboard/settings?tab=security");
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Security</h1>
+        <p className="text-sm text-slate-600">
+          Platform security and privacy guarantees.
+        </p>
+      </div>
+      <SecurityTab />
+    </div>
+  );
 }

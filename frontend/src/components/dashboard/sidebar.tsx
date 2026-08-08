@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronsLeft, LogOut, Plus, ShieldCheck, User } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NavItems, type NavItem } from "@/components/dashboard/nav-items";
@@ -16,9 +16,9 @@ const NAV_AUTHED: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
   { href: "/dashboard/projects", label: "Projects", icon: "projects" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
-  { href: "/dashboard/settings?tab=ai", label: "AI Settings", icon: "ai" },
+  { href: "/dashboard/settings/ai", label: "AI Settings", icon: "ai" },
   {
-    href: "/dashboard/settings?tab=security",
+    href: "/dashboard/settings/security",
     label: "Security",
     icon: "security",
   },
@@ -56,11 +56,11 @@ export function Sidebar({
       onClick={onToggle}
       aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
     >
-      <ChevronsLeft
-        className={`h-5 w-5 transition-transform duration-200 ${
-          collapsed ? "rotate-180" : ""
-        }`}
-      />
+      {collapsed ? (
+        <PanelLeftOpen className="h-5 w-5" />
+      ) : (
+        <PanelLeftClose className="h-5 w-5" />
+      )}
     </Button>
   );
 

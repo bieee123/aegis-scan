@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BrainCircuit,
   FolderKanban,
@@ -27,33 +27,13 @@ const ICONS = {
   security: ShieldAlert,
 };
 
-function isActive(
-  item: NavItem,
-  pathname: string,
-  searchParams: URLSearchParams,
-): boolean {
-  const [hrefPath, hrefQuery = ""] = item.href.split("?");
+function isActive(item: NavItem, pathname: string): boolean {
+  const hrefPath = item.href.split("?")[0];
   const isPrefix =
     hrefPath !== "/dashboard" &&
     hrefPath !== "/dashboard/settings" &&
     pathname.startsWith(hrefPath);
-  if (pathname !== hrefPath && !isPrefix) return false;
-
-  // Settings lives as one page with tabs; only the matching tab lights up so
-  // sub-routes never highlight multiple items at once.
-  if (hrefPath === "/dashboard/settings") {
-    const tab = searchParams.get("tab");
-    const want = new URLSearchParams(hrefQuery).get("tab");
-    if (want == null) return tab == null || tab === "account";
-    return tab === want;
-  }
-  if (!hrefQuery) return true;
-
-  const q = new URLSearchParams(hrefQuery);
-  for (const [k, v] of q) {
-    if (searchParams.get(k) !== v) return false;
-  }
-  return true;
+  return pathname === hrefPath || isPrefix;
 }
 
 export function NavItems({
@@ -64,13 +44,12 @@ export function NavItems({
   collapsed?: boolean;
 }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   return (
     <nav className="space-y-0.5">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
-        const active = isActive(item, pathname, searchParams);
+        const active = isActive(item, pathname);
         const button = (
           <Link
             href={item.href}
