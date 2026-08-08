@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -43,23 +43,23 @@ export function TargetDetail({ targetId }: { targetId: string }) {
       <div>
         <Link
           href="/dashboard/projects"
-          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Projects
         </Link>
         <div className="flex items-center gap-2">
-          <Globe className="h-5 w-5 text-slate-400" />
-          <h1 className="truncate text-2xl font-bold text-slate-900">
+          <Globe className="h-5 w-5 text-muted-foreground" />
+          <h1 className="truncate text-2xl font-bold text-foreground">
             {target.data?.hostname || `Target #${targetId}`}
           </h1>
         </div>
-        <p className="mt-1 truncate text-sm text-slate-600">{target.data?.url}</p>
+        <p className="mt-1 truncate text-sm text-muted-foreground">{target.data?.url}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Authorized</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Authorized</CardTitle>
           </CardHeader>
           <CardContent>
             {target.data ? (
@@ -73,27 +73,27 @@ export function TargetDetail({ targetId }: { targetId: string }) {
                 {target.data.authorization_confirmed ? "Confirmed" : "Not confirmed"}
               </Badge>
             ) : (
-              <span className="text-sm text-slate-400">…</span>
+              <span className="text-sm text-muted-foreground">â€¦</span>
             )}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Scans</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Scans</CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="text-2xl font-bold text-slate-900">
+            <span className="text-2xl font-bold text-foreground">
               {targetScans.length}
             </span>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Created</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Created</CardTitle>
           </CardHeader>
           <CardContent>
-            <span className="text-sm text-slate-700">
-              {target.data ? formatDateTime(target.data.created_at) : "…"}
+            <span className="text-sm text-foreground">
+              {target.data ? formatDateTime(target.data.created_at) : "â€¦"}
             </span>
           </CardContent>
         </Card>
@@ -108,12 +108,12 @@ export function TargetDetail({ targetId }: { targetId: string }) {
             <Link
               key={s.id}
               href={`/dashboard/scans/${s.id}`}
-              className="flex items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-2 hover:bg-slate-50"
+              className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-slate-400" />
-                <span className="text-sm text-slate-800">
-                  Scan #{s.id} · {s.profile}
+                <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="text-sm text-foreground">
+                  Scan #{s.id} Â· {s.profile}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -125,15 +125,15 @@ export function TargetDetail({ targetId }: { targetId: string }) {
                     {s.security_score}
                   </span>
                 )}
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {formatRelative(s.created_at)}
                 </span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </div>
             </Link>
           ))}
           {scans && targetScans.length === 0 && (
-            <p className="text-sm text-slate-500">No scans for this target yet.</p>
+            <p className="text-sm text-muted-foreground">No scans for this target yet.</p>
           )}
         </CardContent>
       </Card>

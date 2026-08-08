@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -62,7 +62,7 @@ export function LandingScanForm() {
     <div className="mx-auto w-full max-w-2xl">
       <form
         onSubmit={submit}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xl"
+        className="rounded-2xl border border-border bg-card p-4 shadow-xl"
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Input
@@ -96,12 +96,12 @@ export function LandingScanForm() {
               ) : (
                 <ScanLine className="mr-2 h-4 w-4" />
               )}
-              {running ? "Starting…" : "Scan"}
+              {running ? "Startingâ€¦" : "Scan"}
             </Button>
           </div>
         </div>
 
-        <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-slate-600">
+        <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
           <input
             type="checkbox"
             checked={authorized}

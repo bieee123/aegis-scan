@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -84,20 +84,20 @@ export function FindingDetail({
       <div>
         <button
           onClick={() => history.back()}
-          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back
         </button>
         <div className="flex items-center gap-2">
-          <ShieldAlert className="h-5 w-5 text-slate-400" />
-          <h1 className="text-2xl font-bold text-slate-900">Finding #{findingId}</h1>
+          <ShieldAlert className="h-5 w-5 text-muted-foreground" />
+          <h1 className="text-2xl font-bold text-foreground">Finding #{findingId}</h1>
           {finding && (
             <Badge className={`border text-[10px] uppercase ${severityClass(finding.severity)}`}>
               {finding.severity}
             </Badge>
           )}
         </div>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           {finding?.title || "Select a scan to load finding details."}
         </p>
       </div>
@@ -118,7 +118,7 @@ export function FindingDetail({
                   Load
                 </Button>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Enter the scan ID that produced this finding.
               </p>
             </form>
@@ -127,7 +127,7 @@ export function FindingDetail({
       )}
 
       {scanId && findings.isLoading && (
-        <p className="text-sm text-slate-500">Loading finding…</p>
+        <p className="text-sm text-muted-foreground">Loading findingâ€¦</p>
       )}
 
       {finding && (
@@ -152,7 +152,7 @@ export function FindingDetail({
                 <CardTitle className="text-sm">Description</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="whitespace-pre-wrap text-sm text-slate-700">
+                <p className="whitespace-pre-wrap text-sm text-foreground">
                   {finding.description}
                 </p>
               </CardContent>
@@ -164,7 +164,7 @@ export function FindingDetail({
                 <CardTitle className="text-sm">Impact</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="whitespace-pre-wrap text-sm text-slate-700">
+                <p className="whitespace-pre-wrap text-sm text-foreground">
                   {finding.impact}
                 </p>
               </CardContent>
@@ -176,7 +176,7 @@ export function FindingDetail({
                 <CardTitle className="text-sm">Remediation</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="whitespace-pre-wrap text-sm text-slate-700">
+                <p className="whitespace-pre-wrap text-sm text-foreground">
                   {finding.remediation}
                 </p>
               </CardContent>
@@ -188,7 +188,7 @@ export function FindingDetail({
                 <CardTitle className="text-sm">Evidence</CardTitle>
               </CardHeader>
               <CardContent>
-                <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs text-slate-700">
+                <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs text-foreground">
                   {JSON.stringify(finding.evidence, null, 2)}
                 </pre>
               </CardContent>
@@ -196,7 +196,7 @@ export function FindingDetail({
           )}
 
           {ai && (
-            <Card className="border-emerald-200 bg-emerald-50/40">
+            <Card className="border-emerald-200 bg-emerald-500/15/40">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm text-emerald-800">
                   <BrainCircuit className="h-4 w-4" /> AI analysis
@@ -227,8 +227,8 @@ export function FindingDetail({
 
           {scanId && scan.data && "recon" in scan.data && (
             <div className="flex items-center gap-2 text-sm">
-              <ShieldCheck className="h-4 w-4 text-slate-400" />
-              <span className="text-slate-600">From scan #{scanId}:</span>
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">From scan #{scanId}:</span>
               <Link
                 href={`/dashboard/scans/${scanId}`}
                 className="inline-flex items-center font-medium text-emerald-700 hover:underline"
@@ -245,7 +245,7 @@ export function FindingDetail({
       )}
 
       {scanId && !findings.isLoading && !finding && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           Finding not found in scan #{scanId}.
         </p>
       )}

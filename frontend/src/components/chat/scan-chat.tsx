@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +100,7 @@ export function ScanChat({
     });
     push({
       role: "assistant",
-      text: `Scan #${scanId} started — resuming from the landing page.`,
+      text: `Scan #${scanId} started â€” resuming from the landing page.`,
     });
     await pollScan(scanId);
   };
@@ -156,7 +156,7 @@ export function ScanChat({
       }
       push({
         role: "assistant",
-        text: `Scan #${created.id} started — scanning ${formatUrlPreview(
+        text: `Scan #${created.id} started â€” scanning ${formatUrlPreview(
           parsed.toString(),
         )}.`,
       });
@@ -303,10 +303,10 @@ export function ScanChat({
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white">
               <MessageSquare className="h-6 w-6" />
             </span>
-            <h2 className="mt-4 text-xl font-bold text-slate-900">
+            <h2 className="mt-4 text-xl font-bold text-foreground">
               Scan a website
             </h2>
-            <p className="mt-1 max-w-sm text-sm text-slate-600">
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
               Paste a URL below to run a security scan. You&apos;ll see live
               progress here, then the results.
             </p>
@@ -342,7 +342,7 @@ export function ScanChat({
               if (m.role === "user") {
                 return (
                   <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-slate-900 px-4 py-2.5 text-sm text-white">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">
                       {m.text}
                     </div>
                   </div>
@@ -360,13 +360,13 @@ export function ScanChat({
               }
               return (
                 <div key={i} className="flex justify-start">
-                  <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700">
+                  <div className="flex max-w-[85%] items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-card px-4 py-2.5 text-sm text-foreground">
                     {m.status === "done" ? (
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
                     ) : m.status ? (
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" />
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
                     ) : (
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
                     )}
                     {m.text}
                   </div>
@@ -377,7 +377,7 @@ export function ScanChat({
             {running && (
               <div className="space-y-2 px-1">
                 <Progress value={progress} className="h-1.5" />
-                <p className="text-[11px] text-slate-500">{progress}% complete</p>
+                <p className="text-[11px] text-muted-foreground">{progress}% complete</p>
               </div>
             )}
           </div>
@@ -385,7 +385,7 @@ export function ScanChat({
       </div>
 
       {messages.length > 0 && (
-        <div className="border-t border-slate-200 bg-white p-4">
+        <div className="border-t border-border bg-card p-4">
           <Composer
             url={url}
             setUrl={setUrl}
@@ -431,7 +431,7 @@ function Composer({
       onSubmit={onSubmit}
       className={`space-y-3 ${
         centered
-          ? "rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm"
+          ? "rounded-2xl border border-border bg-card p-4 text-left shadow-sm"
           : "mx-auto max-w-3xl"
       }`}
     >
@@ -463,12 +463,12 @@ function Composer({
           ) : (
             <Send className="mr-2 h-4 w-4" />
           )}
-          {running ? "Scanning…" : "Scan"}
+          {running ? "Scanningâ€¦" : "Scan"}
         </Button>
       </div>
 
       {!authed && (
-        <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-600">
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
           <input
             type="checkbox"
             checked={authorized}
@@ -495,13 +495,13 @@ function AuthedResult({
   const score = scan.security_score;
   const teaser = scan.recon_teaser;
   return (
-    <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="w-full rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
             Scan complete
           </p>
-          <p className="mt-0.5 text-sm font-semibold text-slate-900">
+          <p className="mt-0.5 text-sm font-semibold text-foreground">
             {formatUrlPreview(teaser?.url || scan.recon_teaser?.final_url)}
           </p>
         </div>
@@ -510,7 +510,7 @@ function AuthedResult({
             <span className="text-2xl font-bold" style={{ color: scoreColor(score) }}>
               {score}
             </span>
-            <span className="text-[10px] uppercase tracking-wide text-slate-500">
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
               score
             </span>
           </div>
@@ -519,15 +519,15 @@ function AuthedResult({
 
       {findings.length > 0 && (
         <div className="mt-3 space-y-1.5">
-          <p className="text-xs font-medium text-slate-700">
+          <p className="text-xs font-medium text-foreground">
             {findings.length} finding{findings.length === 1 ? "" : "s"} detected
           </p>
           {findings.slice(0, 5).map((f) => (
             <div
               key={f.id}
-              className="flex items-center justify-between gap-3 rounded-md border border-slate-100 bg-white px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2"
             >
-              <span className="truncate text-xs font-medium text-slate-800">
+              <span className="truncate text-xs font-medium text-foreground">
                 {f.title}
               </span>
               <Badge

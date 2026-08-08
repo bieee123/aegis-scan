@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -55,15 +55,15 @@ export function ReportDetail({ scanId }: { scanId: string }) {
       <div>
         <Link
           href={`/dashboard/scans/${scanId}`}
-          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Scan #{scanId}
         </Link>
         <div className="flex items-center gap-2">
-          <FileText className="h-5 w-5 text-slate-400" />
-          <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+          <FileText className="h-5 w-5 text-muted-foreground" />
+          <h1 className="text-2xl font-bold text-foreground">Reports</h1>
         </div>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           Download the scan report in your preferred format.
         </p>
       </div>
@@ -72,8 +72,8 @@ export function ReportDetail({ scanId }: { scanId: string }) {
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-slate-400" />
-              <span className="truncate text-sm font-medium text-slate-900">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="truncate text-sm font-medium text-foreground">
                 {formatUrlPreview(
                   s && "recon_teaser" in s ? s.recon_teaser?.url : undefined,
                 )}
@@ -88,7 +88,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               </span>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
             <Badge variant="outline">{s?.profile}</Badge>
             <Badge variant="outline">{s?.status}</Badge>
             {s?.completed_at && (
@@ -101,10 +101,10 @@ export function ReportDetail({ scanId }: { scanId: string }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="flex flex-col items-center gap-2 p-5 text-center">
-            <FileText className="h-8 w-8 text-emerald-600" />
+            <FileText className="h-8 w-8 text-emerald-500" />
             <div>
-              <p className="font-medium text-slate-900">Web report</p>
-              <p className="text-xs text-slate-500">Interactive HTML view</p>
+              <p className="font-medium text-foreground">Web report</p>
+              <p className="text-xs text-muted-foreground">Interactive HTML view</p>
             </div>
             <Button
               variant="outline"
@@ -113,7 +113,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "web"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "web" ? "Downloading…" : "Download"}
+              {downloading === "web" ? "Downloadingâ€¦" : "Download"}
             </Button>
           </CardContent>
         </Card>
@@ -122,8 +122,8 @@ export function ReportDetail({ scanId }: { scanId: string }) {
           <CardContent className="flex flex-col items-center gap-2 p-5 text-center">
             <Download className="h-8 w-8 text-red-600" />
             <div>
-              <p className="font-medium text-slate-900">PDF report</p>
-              <p className="text-xs text-slate-500">Shareable PDF document</p>
+              <p className="font-medium text-foreground">PDF report</p>
+              <p className="text-xs text-muted-foreground">Shareable PDF document</p>
             </div>
             <Button
               variant="outline"
@@ -132,17 +132,17 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "pdf"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "pdf" ? "Downloading…" : "Download"}
+              {downloading === "pdf" ? "Downloadingâ€¦" : "Download"}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardContent className="flex flex-col items-center gap-2 p-5 text-center">
-            <FileJson className="h-8 w-8 text-slate-600" />
+            <FileJson className="h-8 w-8 text-muted-foreground" />
             <div>
-              <p className="font-medium text-slate-900">JSON report</p>
-              <p className="text-xs text-slate-500">Machine-readable data</p>
+              <p className="font-medium text-foreground">JSON report</p>
+              <p className="text-xs text-muted-foreground">Machine-readable data</p>
             </div>
             <Button
               variant="outline"
@@ -151,7 +151,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
               disabled={downloading === "json"}
             >
               <Download className="mr-1.5 h-4 w-4" />
-              {downloading === "json" ? "Downloading…" : "Download"}
+              {downloading === "json" ? "Downloadingâ€¦" : "Download"}
             </Button>
           </CardContent>
         </Card>

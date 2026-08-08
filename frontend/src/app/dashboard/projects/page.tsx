@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -29,8 +29,8 @@ export default function ProjectsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Projects</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">Projects</h1>
+        <p className="text-sm text-muted-foreground">
           Groups of targets you have scanned with AegisScan.
         </p>
       </div>
@@ -40,8 +40,8 @@ export default function ProjectsPage() {
           Array.from({ length: 6 }).map((_, i) => (
             <Card key={i}>
               <CardContent className="p-4">
-                <div className="h-4 w-24 animate-pulse rounded bg-slate-200" />
-                <div className="mt-3 h-3 w-16 animate-pulse rounded bg-slate-100" />
+                <div className="h-4 w-24 animate-pulse rounded bg-muted" />
+                <div className="mt-3 h-3 w-16 animate-pulse rounded bg-muted" />
               </CardContent>
             </Card>
           ))}
@@ -49,8 +49,8 @@ export default function ProjectsPage() {
         {!isLoading && items.length === 0 && (
           <Card className="sm:col-span-2 lg:col-span-3">
             <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
-              <FolderKanban className="h-10 w-10 text-slate-300" />
-              <p className="text-sm text-slate-500">
+              <FolderKanban className="h-10 w-10 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">
                 No targets yet. Run your first scan to see it here.
               </p>
               <Link
@@ -65,11 +65,11 @@ export default function ProjectsPage() {
 
         {items.map(([host, t]) => (
           <Link key={host} href={`/dashboard/targets/${t.id}`}>
-            <Card className="h-full border-slate-200 transition-colors hover:border-emerald-300">
+            <Card className="h-full border-border transition-colors hover:border-emerald-300">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <Globe className="h-4 w-4 text-slate-400" />
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Globe className="h-4 w-4 text-muted-foreground" />
                     {host}
                   </span>
                   {t.score != null && (
@@ -82,7 +82,7 @@ export default function ProjectsPage() {
                     </Badge>
                   )}
                 </div>
-                <p className="mt-1 truncate text-xs text-slate-500">{t.url}</p>
+                <p className="mt-1 truncate text-xs text-muted-foreground">{t.url}</p>
               </CardContent>
             </Card>
           </Link>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -64,8 +64,8 @@ export default function DashboardHome() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">
           Overview of your scans and security posture.
         </p>
       </div>
@@ -73,10 +73,10 @@ export default function DashboardHome() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Latest score
             </CardTitle>
-            <ShieldCheck className="h-4 w-4 text-slate-400" />
+            <ShieldCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {latest ? (
@@ -85,30 +85,30 @@ export default function DashboardHome() {
                   className="text-3xl font-bold"
                   style={{ color: scoreColor(latest.security_score) }}
                 >
-                  {latest.security_score ?? "—"}
+                  {latest.security_score ?? "â€”"}
                 </span>
-                <p className="text-xs text-slate-500">
-                  {formatUrlPreview(latest.recon_teaser?.url)} · {latest.profile}
+                <p className="text-xs text-muted-foreground">
+                  {formatUrlPreview(latest.recon_teaser?.url)} Â· {latest.profile}
                 </p>
               </>
             ) : scans.isLoading ? (
               <Skeleton className="h-8 w-16" />
             ) : (
-              <p className="text-sm text-slate-500">No completed scans yet.</p>
+              <p className="text-sm text-muted-foreground">No completed scans yet.</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Findings
             </CardTitle>
-            <ShieldAlert className="h-4 w-4 text-slate-400" />
+            <ShieldAlert className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <span className="text-3xl font-bold text-slate-900">
-              {full ? findings.length : "—"}
+            <span className="text-3xl font-bold text-foreground">
+              {full ? findings.length : "â€”"}
             </span>
             <div className="mt-1 flex flex-wrap gap-1">
               {Object.entries(severityCounts).map(([sev, count]) => (
@@ -125,46 +125,46 @@ export default function DashboardHome() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               AI analysis
             </CardTitle>
-            <BrainCircuit className="h-4 w-4 text-slate-400" />
+            <BrainCircuit className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {full?.ai ? (
               <>
-                <span className="text-3xl font-bold text-slate-900">
+                <span className="text-3xl font-bold text-foreground">
                   {full.ai.findings_analyzed}
                 </span>
-                <p className="text-xs text-slate-500">
-                  findings analyzed · {full.ai.providers.join(", ") || "rule-based"}
+                <p className="text-xs text-muted-foreground">
+                  findings analyzed Â· {full.ai.providers.join(", ") || "rule-based"}
                 </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">Not yet available.</p>
+              <p className="text-sm text-muted-foreground">Not yet available.</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Last scan
             </CardTitle>
-            <Clock className="h-4 w-4 text-slate-400" />
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {latest ? (
               <>
-                <span className="text-3xl font-bold text-slate-900">
-                  {duration ? `${duration}s` : "—"}
+                <span className="text-3xl font-bold text-foreground">
+                  {duration ? `${duration}s` : "â€”"}
                 </span>
-                <p className="text-xs text-slate-500">
-                  {formatRelative(latest.created_at)} · {latest.status}
+                <p className="text-xs text-muted-foreground">
+                  {formatRelative(latest.created_at)} Â· {latest.status}
                 </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">No scans yet.</p>
+              <p className="text-sm text-muted-foreground">No scans yet.</p>
             )}
           </CardContent>
         </Card>
@@ -203,7 +203,7 @@ export default function DashboardHome() {
             </CardHeader>
             <CardContent className="space-y-2">
               {topRisks.length === 0 && (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {full
                     ? "No findings in the latest scan."
                     : "Run a scan to see risks."}
@@ -213,17 +213,17 @@ export default function DashboardHome() {
                 <Link
                   key={f.id}
                   href={`/dashboard/scans/${latest?.id}?finding=${f.id}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-2 hover:bg-slate-50"
+                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <Globe className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="truncate text-sm text-slate-800">
+                    <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate text-sm text-foreground">
                       {f.title}
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {f.cvss_score != null && (
-                      <span className="text-xs font-mono text-slate-500">
+                      <span className="text-xs font-mono text-muted-foreground">
                         CVSS {f.cvss_score.toFixed(1)}
                       </span>
                     )}

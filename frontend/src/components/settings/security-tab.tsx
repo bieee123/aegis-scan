@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -28,7 +28,7 @@ const CHECKS = [
     title: "Anonymous scans are yours",
     status: "Private",
     statusClass: "bg-emerald-100 text-emerald-700",
-    body: "Scans started on the public landing page are tied to a private session. Claim them by signing up or logging in — nobody else can see them.",
+    body: "Scans started on the public landing page are tied to a private session. Claim them by signing up or logging in â€” nobody else can see them.",
   },
   {
     title: "Full details stay private",
@@ -42,7 +42,7 @@ const DATA_POLICY = [
   {
     title: "What we store",
     status: "Stored",
-    statusClass: "bg-slate-100 text-slate-600",
+    statusClass: "bg-muted text-muted-foreground",
     body: "Scan results, findings, recon data, AI analysis, your scan history, and chat history linked to your account or anonymous session.",
   },
   {
@@ -55,7 +55,7 @@ const DATA_POLICY = [
     title: "What is owner-only",
     status: "Private",
     statusClass: "bg-emerald-100 text-emerald-700",
-    body: "Evidence payloads, remediation advice, AI analysis, recon details, and your chat history — returned only when you are authenticated as the scan owner.",
+    body: "Evidence payloads, remediation advice, AI analysis, recon details, and your chat history â€” returned only when you are authenticated as the scan owner.",
   },
 ];
 
@@ -81,14 +81,14 @@ function ExpandableRow({
   body: string;
 }) {
   return (
-    <details className="group rounded-md border border-slate-100 bg-white px-3 py-2">
+    <details className="group rounded-md border border-border bg-card px-3 py-2">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm">
         {icon}
-        <span className="flex-1 font-medium text-slate-800">{title}</span>
+        <span className="flex-1 font-medium text-foreground">{title}</span>
         <Badge className={`text-[10px] ${statusClass}`}>{status}</Badge>
-        <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
+        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
-      <p className="mt-2 pl-6 text-sm text-slate-600">{body}</p>
+      <p className="mt-2 pl-6 text-sm text-muted-foreground">{body}</p>
     </details>
   );
 }
@@ -124,13 +124,13 @@ export function SecurityTab() {
         <CardContent className="space-y-4">
           {CHECKS.map((c) => (
             <div key={c.title} className="flex gap-3">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="font-medium text-slate-800">{c.title}</p>
+                  <p className="font-medium text-foreground">{c.title}</p>
                   <Badge className={`text-[10px] ${c.statusClass}`}>{c.status}</Badge>
                 </div>
-                <p className="mt-0.5 text-sm text-slate-600">{c.body}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">{c.body}</p>
               </div>
             </div>
           ))}
@@ -148,7 +148,7 @@ export function SecurityTab() {
             {DATA_POLICY.map((d) => (
               <ExpandableRow
                 key={d.title}
-                icon={<LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />}
+                icon={<LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
                 title={d.title}
                 status={d.status}
                 statusClass={d.statusClass}
@@ -169,10 +169,10 @@ export function SecurityTab() {
               {COMPLIANCE.map((r) => (
                 <div
                   key={r.label}
-                  className="flex items-center justify-between gap-4 rounded-md border border-slate-100 px-3 py-2"
+                  className="flex items-center justify-between gap-4 rounded-md border border-border px-3 py-2"
                 >
-                  <span className="font-medium text-slate-800">{r.label}</span>
-                  <span className="text-right text-xs text-slate-500">{r.detail}</span>
+                  <span className="font-medium text-foreground">{r.label}</span>
+                  <span className="text-right text-xs text-muted-foreground">{r.detail}</span>
                 </div>
               ))}
             </CardContent>
@@ -186,16 +186,16 @@ export function SecurityTab() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Signed in as</span>
-                <span className="font-medium text-slate-800">{user?.email || "…"}</span>
+                <span className="text-muted-foreground">Signed in as</span>
+                <span className="font-medium text-foreground">{user?.email || "â€¦"}</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Authentication</span>
-                <span className="font-medium text-slate-800">JWT bearer token</span>
+                <span className="text-muted-foreground">Authentication</span>
+                <span className="font-medium text-foreground">JWT bearer token</span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-slate-500">Data handling</span>
-                <span className="font-medium text-slate-800">Scan data visible only to you</span>
+                <span className="text-muted-foreground">Data handling</span>
+                <span className="font-medium text-foreground">Scan data visible only to you</span>
               </div>
             </CardContent>
           </Card>
@@ -211,17 +211,17 @@ export function SecurityTab() {
         <CardContent className="space-y-2">
           {owned.isLoading && <Skeleton className="h-12 w-full" />}
           {owned.error && (
-            <p className="text-sm text-slate-500">Could not load your scan history.</p>
+            <p className="text-sm text-muted-foreground">Could not load your scan history.</p>
           )}
           {owned.data && (
             <div className="flex flex-wrap gap-4">
-              <div className="rounded-lg border border-slate-100 px-4 py-3">
-                <p className="text-2xl font-bold text-slate-900">{myScans.length}</p>
-                <p className="text-xs text-slate-500">Scans owned by you</p>
+              <div className="rounded-lg border border-border px-4 py-3">
+                <p className="text-2xl font-bold text-foreground">{myScans.length}</p>
+                <p className="text-xs text-muted-foreground">Scans owned by you</p>
               </div>
-              <div className="rounded-lg border border-slate-100 px-4 py-3">
-                <p className="text-2xl font-bold text-slate-900">{uniqueHosts.size}</p>
-                <p className="text-xs text-slate-500">Unique targets</p>
+              <div className="rounded-lg border border-border px-4 py-3">
+                <p className="text-2xl font-bold text-foreground">{uniqueHosts.size}</p>
+                <p className="text-xs text-muted-foreground">Unique targets</p>
               </div>
             </div>
           )}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,8 +86,8 @@ interface Recon {
 }
 
 const STATUS_BADGE: Record<ScanStatus, string> = {
-  QUEUED: "bg-slate-100 text-slate-700",
-  INITIALIZING: "bg-slate-100 text-slate-700",
+  QUEUED: "bg-muted text-foreground",
+  INITIALIZING: "bg-muted text-foreground",
   RECON: "bg-blue-100 text-blue-700",
   SCANNING: "bg-blue-100 text-blue-700",
   ANALYZING: "bg-blue-100 text-blue-700",
@@ -95,7 +95,7 @@ const STATUS_BADGE: Record<ScanStatus, string> = {
   COMPLETED: "bg-emerald-100 text-emerald-700",
   COMPLETED_WITH_WARNINGS: "bg-amber-100 text-amber-700",
   FAILED: "bg-red-100 text-red-700",
-  CANCELLED: "bg-slate-100 text-slate-500",
+  CANCELLED: "bg-muted text-muted-foreground",
 };
 
 export function ScanDetail({ scanId }: { scanId: string }) {
@@ -169,7 +169,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h1 className="truncate text-xl font-bold text-slate-900">
+            <h1 className="truncate text-xl font-bold text-foreground">
               {formatUrlPreview(recon?.http?.url)}
             </h1>
             {scanData && (
@@ -178,8 +178,8 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               </Badge>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Scan #{scanId} · created {scanData ? formatRelative(scanData.created_at) : "…"}
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Scan #{scanId} Â· created {scanData ? formatRelative(scanData.created_at) : "â€¦"}
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "web"}
           >
             <FileText className="mr-1.5 h-4 w-4" />
-            {downloading === "web" ? "…" : "Web report"}
+            {downloading === "web" ? "â€¦" : "Web report"}
           </Button>
           <Button
             variant="outline"
@@ -200,7 +200,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "pdf"}
           >
             <Download className="mr-1.5 h-4 w-4" />
-            {downloading === "pdf" ? "…" : "PDF"}
+            {downloading === "pdf" ? "â€¦" : "PDF"}
           </Button>
           <Button
             variant="outline"
@@ -209,7 +209,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             disabled={downloading === "json"}
           >
             <FileJson className="mr-1.5 h-4 w-4" />
-            {downloading === "json" ? "…" : "JSON"}
+            {downloading === "json" ? "â€¦" : "JSON"}
           </Button>
         </div>
       </div>
@@ -228,7 +228,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
           <div className="grid max-w-5xl gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                   Security score
                 </CardTitle>
               </CardHeader>
@@ -238,18 +238,18 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                     className="text-4xl font-bold"
                     style={{ color: scoreColor(scanData.security_score) }}
                   >
-                    {scanData.security_score ?? "—"}
+                    {scanData.security_score ?? "â€”"}
                   </div>
                 ) : (
                   <Skeleton className="h-10 w-16" />
                 )}
-                <p className="mt-1 text-xs text-slate-500">out of 100</p>
+                <p className="mt-1 text-xs text-muted-foreground">out of 100</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                   Severity breakdown
                 </CardTitle>
               </CardHeader>
@@ -285,8 +285,8 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                             className="h-2.5 w-2.5 shrink-0 rounded-sm"
                             style={{ background: severityColor(e.name) }}
                           />
-                          <span className="capitalize text-slate-600">{e.name}</span>
-                          <span className="font-semibold text-slate-900">
+                          <span className="capitalize text-muted-foreground">{e.name}</span>
+                          <span className="font-semibold text-foreground">
                             {e.value}
                           </span>
                         </div>
@@ -294,22 +294,22 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">No findings.</p>
+                  <p className="text-sm text-muted-foreground">No findings.</p>
                 )}
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-slate-600">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                   Scan meta
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
-                <Row label="Profile" value={scanData?.profile || "—"} />
+                <Row label="Profile" value={scanData?.profile || "â€”"} />
                 <Row label="Started" value={formatDateTime(scanData?.started_at || null)} />
                 <Row label="Completed" value={formatDateTime(scanData?.completed_at || null)} />
-                <Row label="Target URL" value={recon?.http?.url || "—"} />
+                <Row label="Target URL" value={recon?.http?.url || "â€”"} />
               </CardContent>
             </Card>
           </div>
@@ -325,7 +325,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               {findingsData.slice(0, 8).map((f) => (
                 <div
                   key={f.id}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-2 hover:bg-slate-50"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
                   onClick={() => setSelectedFinding(f.id)}
                 >
                   <div className="flex min-w-0 items-center gap-2">
@@ -333,13 +333,13 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ background: severityColor(f.severity) }}
                     />
-                    <span className="truncate text-sm text-slate-800">{f.title}</span>
+                    <span className="truncate text-sm text-foreground">{f.title}</span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge className={`border text-[10px] uppercase ${severityClass(f.severity)}`}>
                       {f.severity}
                     </Badge>
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               ))}
@@ -349,7 +349,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
 
         <TabsContent value="findings" className="space-y-3">
           {findingsData.length === 0 && (
-            <p className="text-sm text-slate-500">No findings for this scan.</p>
+            <p className="text-sm text-muted-foreground">No findings for this scan.</p>
           )}
           {findingsData.map((f) => {
             const open = selectedFinding === f.id;
@@ -362,15 +362,15 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {open ? (
-                        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                       )}
-                      <span className="font-medium text-slate-900">{f.title}</span>
+                      <span className="font-medium text-foreground">{f.title}</span>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {f.cvss_score != null && (
-                        <span className="font-mono text-xs text-slate-500">
+                        <span className="font-mono text-xs text-muted-foreground">
                           CVSS {f.cvss_score.toFixed(1)}
                         </span>
                       )}
@@ -381,7 +381,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                   </button>
 
                   {open && (
-                    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 text-sm">
+                    <div className="mt-3 space-y-3 border-t border-border pt-3 text-sm">
                       <div className="flex flex-wrap gap-2 text-xs">
                         <Badge variant="outline">{f.category}</Badge>
                         <Badge variant="outline">conf: {f.confidence}</Badge>
@@ -395,14 +395,14 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                       {f.remediation && <Section title="Remediation" body={f.remediation} />}
                       {f.evidence && (
                         <div>
-                          <p className="mb-1 font-medium text-slate-700">Evidence</p>
-                          <pre className="overflow-x-auto rounded-md bg-slate-50 p-3 font-mono text-xs text-slate-700">
+                          <p className="mb-1 font-medium text-foreground">Evidence</p>
+                          <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs text-foreground">
                             {JSON.stringify(f.evidence, null, 2)}
                           </pre>
                         </div>
                       )}
                       {aiAnalyses.find((a) => a.finding_id === f.id) && (
-                        <div className="rounded-md border border-emerald-100 bg-emerald-50/50 p-3">
+                        <div className="rounded-md border border-emerald-100 bg-emerald-500/15/50 p-3">
                           <p className="mb-1 flex items-center gap-1.5 font-medium text-emerald-800">
                             <BrainCircuit className="h-4 w-4" /> AI analysis
                           </p>
@@ -503,7 +503,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                   ),
                 )}
                 {Object.keys(recon?.technology?.technologies || {}).length === 0 && (
-                  <p className="text-sm text-slate-500">None detected.</p>
+                  <p className="text-sm text-muted-foreground">None detected.</p>
                 )}
               </div>
             </CardContent>
@@ -522,7 +522,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                 ))}
                 {(!recon?.headers?.security_headers_found ||
                   recon.headers.security_headers_found.length === 0) && (
-                  <p className="text-sm text-slate-500">None found.</p>
+                  <p className="text-sm text-muted-foreground">None found.</p>
                 )}
               </div>
             </CardContent>
@@ -536,16 +536,16 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               <table className="w-full text-left text-xs">
                 <tbody>
                   {Object.entries(recon?.http?.headers || {}).map(([k, v]) => (
-                    <tr key={k} className="border-b border-slate-100 last:border-0">
-                      <td className="py-1.5 pr-4 font-mono font-medium text-slate-700">
+                    <tr key={k} className="border-b border-border last:border-0">
+                      <td className="py-1.5 pr-4 font-mono font-medium text-foreground">
                         {k}
                       </td>
-                      <td className="py-1.5 font-mono text-slate-600">{v as string}</td>
+                      <td className="py-1.5 font-mono text-muted-foreground">{v as string}</td>
                     </tr>
                   ))}
                   {Object.keys(recon?.http?.headers || {}).length === 0 && (
                     <tr>
-                      <td className="py-1.5 text-slate-500">No headers captured.</td>
+                      <td className="py-1.5 text-muted-foreground">No headers captured.</td>
                     </tr>
                   )}
                 </tbody>
@@ -560,9 +560,9 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             <CardContent>
               <div className="space-y-2 text-sm">
                 {(recon?.cookies?.cookies || []).map((c, i: number) => (
-                  <div key={i} className="flex items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-2">
-                    <span className="font-mono text-xs text-slate-800">{c.name}</span>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                  <div key={i} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+                    <span className="font-mono text-xs text-foreground">{c.name}</span>
+                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                       <Badge variant="outline" className="text-[10px]">
                         {c.http_only ? "HttpOnly" : "no HttpOnly"}
                       </Badge>
@@ -578,7 +578,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                   </div>
                 ))}
                 {(!recon?.cookies?.cookies || recon.cookies.cookies.length === 0) && (
-                  <p className="text-sm text-slate-500">No cookies detected.</p>
+                  <p className="text-sm text-muted-foreground">No cookies detected.</p>
                 )}
               </div>
             </CardContent>
@@ -601,7 +601,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
           </Card>
 
           {aiAnalyses.length === 0 && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               No AI analyses available for this scan.
             </p>
           )}
@@ -625,7 +625,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                 )}
                 {a.remediation && <Section title="Remediation" body={a.remediation} />}
                 {a.priority && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Priority: <span className="font-medium">{a.priority}</span>
                   </p>
                 )}
@@ -642,7 +642,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="overflow-x-auto rounded-md bg-slate-50 p-4 font-mono text-xs text-slate-700">
+              <pre className="overflow-x-auto rounded-md bg-muted p-4 font-mono text-xs text-foreground">
                 {JSON.stringify(recon, null, 2)}
               </pre>
             </CardContent>
@@ -660,28 +660,28 @@ export function ScanDetail({ scanId }: { scanId: string }) {
                   <span
                     className={`h-2 w-2 rounded-full ${
                       s.status === "done"
-                        ? "bg-emerald-500"
+                        ? "bg-emerald-500/15"
                         : s.status === "running"
                           ? "bg-blue-500"
-                          : "bg-slate-300"
+                          : "bg-muted-foreground"
                     }`}
                   />
-                  <span className="flex-1 capitalize text-slate-700">
+                  <span className="flex-1 capitalize text-foreground">
                     {s.stage.replace(/_/g, " ")}
                   </span>
-                  <span className="text-xs uppercase text-slate-400">{s.status}</span>
+                  <span className="text-xs uppercase text-muted-foreground">{s.status}</span>
                 </div>
               ))}
               {job.data && (
                 <div className="pt-2">
                   <Progress value={job.data.progress} className="h-1.5" />
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {job.data.progress}% · {job.data.message || "Scan in progress"}
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {job.data.progress}% Â· {job.data.message || "Scan in progress"}
                   </p>
                 </div>
               )}
               {!job.data && (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   No job timeline available. This scan completed synchronously.
                 </p>
               )}
@@ -694,18 +694,18 @@ export function ScanDetail({ scanId }: { scanId: string }) {
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  if (value === null || value === undefined || value === "" || value === "—") {
+  if (value === null || value === undefined || value === "" || value === "â€”") {
     return (
       <div className="flex justify-between gap-4">
-        <span className="text-slate-500">{label}</span>
-        <span className="text-slate-400">—</span>
+        <span className="text-muted-foreground">{label}</span>
+        <span className="text-muted-foreground">â€”</span>
       </div>
     );
   }
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-slate-500">{label}</span>
-      <span className="text-right font-medium text-slate-800">{value}</span>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-medium text-foreground">{value}</span>
     </div>
   );
 }
@@ -713,8 +713,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function Section({ title, body }: { title: string; body: string }) {
   return (
     <div>
-      <p className="mb-1 font-medium text-slate-700">{title}</p>
-      <p className="whitespace-pre-wrap text-xs text-slate-600">{body}</p>
+      <p className="mb-1 font-medium text-foreground">{title}</p>
+      <p className="whitespace-pre-wrap text-xs text-muted-foreground">{body}</p>
     </div>
   );
 }

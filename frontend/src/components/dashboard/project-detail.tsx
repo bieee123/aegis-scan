@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -18,17 +18,17 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       <div>
         <Link
           href="/dashboard/projects"
-          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Projects
         </Link>
         <div className="flex items-center gap-2">
-          <FolderKanban className="h-5 w-5 text-slate-400" />
-          <h1 className="text-2xl font-bold text-slate-900">
+          <FolderKanban className="h-5 w-5 text-muted-foreground" />
+          <h1 className="text-2xl font-bold text-foreground">
             Project #{projectId}
           </h1>
         </div>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           Targets and scans associated with this project.
         </p>
       </div>
@@ -42,11 +42,11 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             <Link
               key={s.id}
               href={`/dashboard/scans/${s.id}`}
-              className="flex items-center justify-between gap-3 rounded-md border border-slate-100 px-3 py-2 hover:bg-slate-50"
+              className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <Globe className="h-4 w-4 shrink-0 text-slate-400" />
-                <span className="truncate text-sm text-slate-800">
+                <Globe className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="truncate text-sm text-foreground">
                   {formatUrlPreview(s.recon_teaser?.url)}
                 </span>
               </div>
@@ -59,15 +59,15 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                     {s.security_score}
                   </span>
                 )}
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted-foreground">
                   {formatRelative(s.created_at)}
                 </span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
+                <ArrowRight className="h-4 w-4 text-muted-foreground" />
               </div>
             </Link>
           ))}
           {scans && scans.length === 0 && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted-foreground">
               No scans recorded for this project.
             </p>
           )}

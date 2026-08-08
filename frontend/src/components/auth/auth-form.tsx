@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -110,7 +110,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   };
 
   return (
-    <Card className="w-full max-w-md border-slate-200 shadow-xl">
+    <Card className="w-full max-w-md border-border shadow-xl">
       <CardHeader className="items-center text-center">
         <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
           <ShieldCheck className="h-6 w-6" />
@@ -198,7 +198,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-slate-600">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {isRegister ? (
             <>
               Already have an account?{" "}

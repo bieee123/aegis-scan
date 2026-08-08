@@ -1,43 +1,43 @@
 import type { ScanPreview } from "@/lib/types";
 
 const SEVERITY_STYLES: Record<string, string> = {
-  critical: "bg-red-100 text-red-800 border-red-200",
-  high: "bg-orange-100 text-orange-800 border-orange-200",
-  medium: "bg-amber-100 text-amber-800 border-amber-200",
-  low: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  info: "bg-sky-100 text-sky-800 border-sky-200",
+  critical: "bg-red-100 text-red-800 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30",
+  high: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30",
+  medium: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+  low: "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-500/30",
+  info: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30",
 };
 
 export function severityClass(severity: string): string {
   return (
     SEVERITY_STYLES[severity.toLowerCase()] ||
-    "bg-gray-100 text-gray-800 border-gray-200"
+    "bg-gray-100 text-gray-800 border-gray-200 dark:bg-muted dark:text-muted-foreground dark:border-border"
   );
 }
 
 export function severityColor(severity: string): string {
   switch (severity.toLowerCase()) {
     case "critical":
-      return "#dc2626";
+      return "#ef4444";
     case "high":
-      return "#ea580c";
+      return "#f97316";
     case "medium":
-      return "#d97706";
+      return "#f59e0b";
     case "low":
-      return "#ca8a04";
+      return "#eab308";
     case "info":
-      return "#0284c7";
+      return "#0ea5e9";
     default:
-      return "#6b7280";
+      return "#64748b";
   }
 }
 
 export function scoreColor(score: number | null | undefined): string {
-  if (score == null) return "#6b7280";
-  if (score >= 80) return "#16a34a";
-  if (score >= 60) return "#65a30d";
-  if (score >= 40) return "#d97706";
-  return "#dc2626";
+  if (score == null) return "#64748b";
+  if (score >= 80) return "#22c55e";
+  if (score >= 60) return "#84cc16";
+  if (score >= 40) return "#f59e0b";
+  return "#ef4444";
 }
 
 export function scoreLabel(score: number | null | undefined): string {

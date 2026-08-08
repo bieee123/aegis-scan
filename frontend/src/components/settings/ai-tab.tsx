@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -35,7 +35,7 @@ const MODES = [
   },
   {
     label: "RULE-BASED",
-    badge: "bg-slate-100 text-slate-600",
+    badge: "bg-muted text-muted-foreground",
     body: "The AI provider is enabled but unreachable or failing, so AegisScan fell back to deterministic rules for prioritization. No LLM analysis is written.",
   },
   {
@@ -47,7 +47,7 @@ const MODES = [
 
 const MODE_BADGE: Record<string, string> = {
   "AI ENHANCED": "bg-violet-100 text-violet-700",
-  "RULE-BASED": "bg-slate-100 text-slate-600",
+  "RULE-BASED": "bg-muted text-muted-foreground",
   "AI UNAVAILABLE": "bg-amber-100 text-amber-700",
 };
 
@@ -98,7 +98,7 @@ function usageByDay(usage: ProviderUsageOut[] | undefined) {
 }
 
 function providerHealth(agg: ProviderAgg) {
-  if (agg.requests === 0) return { label: "No usage yet", className: "bg-slate-100 text-slate-600" };
+  if (agg.requests === 0) return { label: "No usage yet", className: "bg-muted text-muted-foreground" };
   if (agg.failures === 0 && agg.rate_limit_hits === 0) {
     return { label: "Healthy", className: "bg-emerald-100 text-emerald-700" };
   }
@@ -141,7 +141,7 @@ export function AiTab() {
             {c ? (
               <>
                 <ConfigRow label="Enabled" value={c.enabled ? "yes" : "no"} />
-                <ConfigRow label="Provider order" value={c.provider_order.join(", ") || "—"} />
+                <ConfigRow label="Provider order" value={c.provider_order.join(", ") || "â€”"} />
                 <ConfigRow label="Max retries" value={c.max_retries} />
                 <ConfigRow label="Timeout (s)" value={c.timeout_seconds} />
                 <ConfigRow label="Max tokens" value={c.max_tokens} />
@@ -166,19 +166,19 @@ export function AiTab() {
           <CardContent className="space-y-2">
             {usage.isLoading && <Skeleton className="h-20 w-full" />}
             {usage.error && (
-              <p className="text-sm text-slate-500">No usage data available.</p>
+              <p className="text-sm text-muted-foreground">No usage data available.</p>
             )}
             {providers.map((p) => {
               const health = providerHealth(p);
               return (
                 <div
                   key={p.provider}
-                  className="flex items-center justify-between rounded-md border border-slate-100 px-3 py-2 text-sm"
+                  className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-800">{p.provider}</p>
-                    <p className="text-xs text-slate-500">
-                      {p.model || "default"} · {p.successes}/{p.requests} ok ·{" "}
+                    <p className="font-medium text-foreground">{p.provider}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {p.model || "default"} Â· {p.successes}/{p.requests} ok Â·{" "}
                       {p.tokens_used} tok
                     </p>
                   </div>
@@ -201,7 +201,7 @@ export function AiTab() {
               );
             })}
             {usage.data && usage.data.length === 0 && (
-              <p className="text-sm text-slate-500">No usage recorded yet.</p>
+              <p className="text-sm text-muted-foreground">No usage recorded yet.</p>
             )}
           </CardContent>
         </Card>
@@ -216,7 +216,7 @@ export function AiTab() {
         <CardContent>
           {usage.isLoading && <Skeleton className="h-40 w-full" />}
           {usage.error && (
-            <p className="text-sm text-slate-500">No usage data available.</p>
+            <p className="text-sm text-muted-foreground">No usage data available.</p>
           )}
           {chartData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -234,7 +234,7 @@ export function AiTab() {
             </ResponsiveContainer>
           ) : (
             usage.data && usage.data.length === 0 && (
-              <p className="text-sm text-slate-500">No usage recorded yet.</p>
+              <p className="text-sm text-muted-foreground">No usage recorded yet.</p>
             )
           )}
         </CardContent>
@@ -252,24 +252,24 @@ export function AiTab() {
             <Link
               key={s.id}
               href={`/dashboard/scans/${s.id}`}
-              className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-200/70"
+              className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
             >
-              <span className="min-w-0 flex-1 truncate text-xs text-slate-700">
-                {formatUrlPreview(s.recon_teaser?.url)} · #{s.id}
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                {formatUrlPreview(s.recon_teaser?.url)} Â· #{s.id}
               </span>
               {s.security_score != null && (
-                <span className="shrink-0 text-[11px] font-semibold text-slate-500">
+                <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
                   score {s.security_score}
                 </span>
               )}
-              <Badge className={`text-[10px] ${MODE_BADGE[s.ai_mode!] ?? "bg-slate-100 text-slate-600"}`}>
+              <Badge className={`text-[10px] ${MODE_BADGE[s.ai_mode!] ?? "bg-muted text-muted-foreground"}`}>
                 {s.ai_mode}
               </Badge>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
           ))}
           {scans.data && aiScans.length === 0 && (
-            <p className="text-sm text-slate-500">No scans with AI analysis yet.</p>
+            <p className="text-sm text-muted-foreground">No scans with AI analysis yet.</p>
           )}
         </CardContent>
       </Card>
@@ -284,12 +284,12 @@ export function AiTab() {
           {MODES.map((m) => (
             <div key={m.label} className="flex gap-3">
               <Badge className={`h-fit shrink-0 text-[10px] ${m.badge}`}>{m.label}</Badge>
-              <p className="text-sm text-slate-600">{m.body}</p>
+              <p className="text-sm text-muted-foreground">{m.body}</p>
             </div>
           ))}
-          <p className="flex items-start gap-2 text-xs text-slate-500">
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            AI analysis is never exposed in public preview — it appears only in full
+            AI analysis is never exposed in public preview â€” it appears only in full
             scan details for the scan owner.
           </p>
         </CardContent>
@@ -301,8 +301,8 @@ export function AiTab() {
 function ConfigRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium text-slate-800">{value}</span>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground">{value}</span>
     </div>
   );
 }
