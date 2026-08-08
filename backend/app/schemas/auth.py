@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -25,7 +26,14 @@ class UserOut(BaseModel):
     email: str
     name: str | None
     role: str
+    theme: str
+    locale: str
     created_at: datetime
+
+
+class UserPreferencesUpdate(BaseModel):
+    theme: Literal["light", "dark", "system"] | None = None
+    locale: Literal["en", "id", "zh"] | None = None
 
 
 class TokenOut(BaseModel):

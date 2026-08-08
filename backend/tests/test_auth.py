@@ -297,3 +297,61 @@ class TestChatMessages:
         )
         assert len(owned.json()) == 1
         assert owned.json()[0]["text"] == "https://example.org"
+
+
+class TestPreferences:
+    async def test_register_defaults_preferences(self, client):
+        response = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "pref@example.com", "password": "secure-pass-123"},
+        )
+        body = response.json()
+        assert body["user"]["theme"] == "light"
+        assert body["user"]["locale"] == "en"
+
+    async def test_patch_me_updates_preferences(self, client):
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "pref-update@example.com", "password": "secure-pass-123"},
+        )
+        token = reg.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        response = await client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"theme": "dark", "locale": "id"},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["theme"] == "dark"
+        assert body["locale"] == "id"
+
+        # Partial update keeps the other field.
+        partial = await client.patch(
+            "/api/v1/auth/me",
+            headers=headers,
+            json={"theme": "system"},
+        )
+        assert partial.json()["theme"] == "system"
+        assert partial.json()["locale"] == "id"
+
+    async def test_patch_me_rejects_invalid_values(self, client):
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "pref-invalid@example.com", "password": "secure-pass-123"},
+        )
+        token = reg.json()["access_token"]
+        response = await client.patch(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"theme": "neon", "locale": "fr"},
+        )
+        assert response.status_code == 422
+
+    async def test_patch_me_requires_auth(self, client):
+        response = await client.patch(
+            "/api/v1/auth/me",
+            json={"theme": "dark"},
+        )
+        assert response.status_code == 401

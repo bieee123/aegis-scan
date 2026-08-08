@@ -57,6 +57,13 @@ export function clearAuth() {
   window.dispatchEvent(new Event(AUTH_EVENT));
 }
 
+export function updateStoredUser(patch: Partial<UserOut>) {
+  const user = getStoredUser();
+  if (!user) return;
+  window.localStorage.setItem(USER_KEY, JSON.stringify({ ...user, ...patch }));
+  window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
 export function getSessionId(): string {
   if (typeof window === "undefined") return "";
   let id = window.localStorage.getItem(SESSION_KEY);
@@ -121,6 +128,13 @@ export const api = {
   },
   async me(): Promise<UserOut> {
     const { data } = await client.get<UserOut>("/api/v1/auth/me");
+    return data;
+  },
+  async updatePreferences(payload: {
+    theme?: string;
+    locale?: string;
+  }): Promise<UserOut> {
+    const { data } = await client.patch<UserOut>("/api/v1/auth/me", payload);
     return data;
   },
 

@@ -31,6 +31,8 @@ class User(Base):
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role"), default=UserRole.USER, nullable=False
     )
+    theme: Mapped[str] = mapped_column(String(16), default="light", server_default="light", nullable=False)
+    locale: Mapped[str] = mapped_column(String(8), default="en", server_default="en", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

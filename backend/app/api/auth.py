@@ -17,7 +17,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.models import ChatMessage, Scan, User, UserRole
-from app.schemas.auth import ClaimRequest, ClaimResult, TokenOut, UserLogin, UserOut, UserRegister
+from app.schemas.auth import (
+    ClaimRequest,
+    ClaimResult,
+    TokenOut,
+    UserLogin,
+    UserOut,
+    UserPreferencesUpdate,
+    UserRegister,
+)
 from app.services.security import (
     create_access_token,
     decode_access_token,
@@ -195,4 +203,20 @@ async def claim_anonymous_scans(
 
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)) -> UserOut:
+    return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_me(
+    payload: UserPreferencesUpdate,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> UserOut:
+    if payload.theme is not None:
+        user.theme = payload.theme
+    if payload.locale is not None:
+        user.locale = payload.locale
+    await session.commit()
+    await session.refresh(user)
+    logger.info("auth_update user_id=%s theme=%s locale=%s", user.id, user.theme, user.locale)
     return UserOut.model_validate(user)

@@ -1,5 +1,9 @@
 export type ScanProfile = "quick" | "standard";
 
+export type ThemeMode = "light" | "dark" | "system";
+
+export type LocaleCode = "en" | "id" | "zh";
+
 export type ScanStatus =
   | "QUEUED"
   | "INITIALIZING"
@@ -103,6 +107,8 @@ export interface UserOut {
   email: string;
   name: string | null;
   role: string;
+  theme: ThemeMode;
+  locale: LocaleCode;
   created_at: string;
 }
 
