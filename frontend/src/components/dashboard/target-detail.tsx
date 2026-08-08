@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Globe, ShieldCheck } from "lucide-react";
 import { api, apiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDateTime, formatRelative, scoreColor } from "@/lib/format";
+import { formatDateTime, formatRelative, formatUrlPreview, scoreColor } from "@/lib/format";
 
 export function TargetDetail({ targetId }: { targetId: string }) {
   const target = useQuery({
@@ -19,7 +19,16 @@ export function TargetDetail({ targetId }: { targetId: string }) {
     queryFn: () => api.listScans(50),
   });
 
-  const targetScans = (scans || []).filter((s) => s.target_id === Number(targetId));
+  const targetScans = (scans || []).filter((s) => {
+    if (s.target_id === Number(targetId)) return true;
+    if (!target.data) return false;
+    const url = s.recon_teaser?.url;
+    if (!url) return false;
+    return (
+      formatUrlPreview(url) ===
+      formatUrlPreview(`https://${target.data.hostname}`)
+    );
+  });
 
   if (target.error) {
     return (

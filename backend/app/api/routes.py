@@ -312,14 +312,25 @@ async def create_anonymous_scan(
         session.add(project)
         await session.flush()
 
-    target = Target(
-        project_id=project.id,
-        url=validated.url,
-        hostname=validated.hostname,
-        authorization_confirmed=True,
-    )
-    session.add(target)
-    await session.flush()
+    existing = (
+        await session.execute(
+            select(Target).where(
+                Target.project_id == project.id,
+                Target.url == validated.url,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        target = existing
+    else:
+        target = Target(
+            project_id=project.id,
+            url=validated.url,
+            hostname=validated.hostname,
+            authorization_confirmed=True,
+        )
+        session.add(target)
+        await session.flush()
 
     scan = Scan(
         target_id=target.id,

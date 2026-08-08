@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import Project
+from app.models import Project, Target
 
 
 @pytest_asyncio.fixture
@@ -126,6 +127,37 @@ class TestFullE2EScenario:
 
 class TestAnonymousClaimFlowE2E:
     """Anonymous scan started pre-login is claimed after registration."""
+
+    async def test_anonymous_scans_reuse_target_for_same_url(self, monkeypatch, client):
+        """Two anonymous scans of the same URL share one target row."""
+        from app.core.config import get_settings
+
+        settings = get_settings()
+        monkeypatch.setattr(settings, "scan_execution_mode", "queued")
+
+        async def _scan(session_id: str) -> dict:
+            resp = await client.post(
+                "/api/v1/scans/anonymous",
+                json={
+                    "url": "https://celebestechnologies.web.id/",
+                    "profile": "quick",
+                    "anonymous_session_id": session_id,
+                    "authorization_confirmed": True,
+                },
+                headers={"X-Session-Id": session_id},
+            )
+            assert resp.status_code == 201, resp.text
+            return resp.json()
+
+        first = await _scan("dup-session-a")
+        second = await _scan("dup-session-b")
+
+        assert first["target_id"] == second["target_id"]
+
+        async with client._db_factory() as session:
+            targets = (await session.execute(select(Target))).scalars().all()
+            assert len(targets) == 1
+            assert targets[0].url == "https://celebestechnologies.web.id/"
 
     async def test_anonymous_scan_claimed_after_register(self, client):
         # 1. Anonymous scan from the public landing page.
