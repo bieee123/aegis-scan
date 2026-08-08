@@ -30,14 +30,12 @@ def upgrade() -> None:
         "CANCELLED",
         name="scan_status",
     )
-    severity = sa.Enum("INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL", name="severity")
-    confidence = sa.Enum("LOW", "MEDIUM", "HIGH", name="confidence")
-
-    user_role.create(op.get_bind(), checkfirst=True)
-    scan_profile.create(op.get_bind(), checkfirst=True)
-    scan_status.create(op.get_bind(), checkfirst=True)
-    severity.create(op.get_bind(), checkfirst=True)
-    confidence.create(op.get_bind(), checkfirst=True)
+    severity = sa.Enum(
+        "INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL", name="severity"
+    )
+    confidence = sa.Enum(
+        "LOW", "MEDIUM", "HIGH", name="confidence"
+    )
 
     op.create_table(
         "users",
