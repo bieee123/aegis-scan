@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   CheckCircle2,
@@ -11,6 +12,13 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
+import {
+  AiModelByokPanel,
+  AiModelSelector,
+  aiSelectionError,
+  aiSelectionPayload,
+  type AiModelSelection,
+} from "@/components/ai-model-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +73,16 @@ export function ScanChat({
   const revealedRef = useRef<Set<string>>(new Set());
   const attemptsRef = useRef(0);
   const finalizedRef = useRef(false);
+  const [selection, setSelection] = useState<AiModelSelection>({
+    choice: "auto",
+    byokModel: "",
+    apiKey: "",
+  });
+
+  const { data: catalog } = useQuery({
+    queryKey: ["ai-models"],
+    queryFn: () => api.aiModelCatalog(),
+  });
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
@@ -96,11 +114,11 @@ export function ScanChat({
     }
     push({
       role: "user",
-      text: formatUrlPreview(scan.recon_teaser?.url) || `Scan #${scanId}`,
+      text: formatUrlPreview(scan.recon_teaser?.url) || "Scan",
     });
     push({
       role: "assistant",
-      text: `Scan #${scanId} started — resuming from the landing page.`,
+      text: "Scan started — resuming from the landing page.",
     });
     await pollScan(scanId);
   };
@@ -129,6 +147,13 @@ export function ScanChat({
       return;
     }
 
+    const selError = aiSelectionError(selection, catalog);
+    if (selError) {
+      push({ role: "error", text: selError });
+      return;
+    }
+    const aiPayload = aiSelectionPayload(selection, catalog);
+
     setRunning(true);
     setProgress(0);
     revealedRef.current = new Set();
@@ -148,6 +173,9 @@ export function ScanChat({
         url: parsed.toString(),
         profile,
         anonymous_session_id: sessionId,
+        provider: aiPayload.provider,
+        model: aiPayload.model,
+        api_key: aiPayload.api_key,
       });
       scanId = created.id;
       if (authed) {
@@ -156,7 +184,7 @@ export function ScanChat({
       }
       push({
         role: "assistant",
-        text: `Scan #${created.id} started — scanning ${formatUrlPreview(
+        text: `Scan started — scanning ${formatUrlPreview(
           parsed.toString(),
         )}.`,
       });
@@ -257,7 +285,7 @@ export function ScanChat({
               findings: findings as FindingPreview[],
             });
           } catch {
-            restored.push({ role: "error", text: `Could not reload scan #${m.scan_id}.` });
+            restored.push({ role: "error", text: "Could not reload scan." });
           }
         } else if (m.role === "user") {
           restored.push({ role: "user", text: m.text || "" });
@@ -320,6 +348,8 @@ export function ScanChat({
                 setAuthorized={setAuthorized}
                 running={running}
                 authed={authed}
+                selection={selection}
+                setSelection={setSelection}
                 onSubmit={submit}
                 centered
               />
@@ -385,7 +415,7 @@ export function ScanChat({
       </div>
 
       {messages.length > 0 && (
-        <div className="border-t border-border bg-card p-4">
+        <div className="relative bg-card p-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-card before:to-transparent before:content-['']">
           <Composer
             url={url}
             setUrl={setUrl}
@@ -395,6 +425,8 @@ export function ScanChat({
             setAuthorized={setAuthorized}
             running={running}
             authed={authed}
+            selection={selection}
+            setSelection={setSelection}
             onSubmit={submit}
           />
         </div>
@@ -412,6 +444,8 @@ function Composer({
   setAuthorized,
   running,
   authed,
+  selection,
+  setSelection,
   onSubmit,
   centered,
 }: {
@@ -423,63 +457,92 @@ function Composer({
   setAuthorized: (v: boolean) => void;
   running: boolean;
   authed: boolean;
+  selection: AiModelSelection;
+  setSelection: (s: AiModelSelection) => void;
   onSubmit: (e?: React.FormEvent) => void;
   centered?: boolean;
 }) {
   return (
     <form
       onSubmit={onSubmit}
-      className={`space-y-3 ${
-        centered
-          ? "rounded-2xl border border-border bg-card p-4 text-left shadow-sm"
-          : "mx-auto max-w-3xl"
+      className={`rounded-2xl border border-border bg-card shadow-sm ${
+        centered ? "text-left" : "mx-auto max-w-3xl"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={profile}
-          onValueChange={(v) => setProfile(v as ScanProfile)}
-          disabled={running}
-        >
-          <SelectTrigger className="h-10 w-28 text-xs data-[size=default]:h-10">
-            <SelectValue placeholder="Profile" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="quick">Quick</SelectItem>
-            <SelectItem value="standard">Standard</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* ── Input area ── URL full-width, borderless inside the container ── */}
+      <div className="flex items-center px-3 pt-3">
         <Input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="https://example.com"
-          className="h-10 min-w-0 flex-1"
+          className="h-10 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
           inputMode="url"
           disabled={running}
         />
-        <Button type="submit" className="h-10" disabled={running || !url.trim()}>
+      </div>
+
+      {/* ── BYOK expansion (model select + key) when a BYOK provider is active ── */}
+      <AiModelByokPanel
+        selection={selection}
+        onChange={setSelection}
+        disabled={running}
+        className="px-3"
+      />
+
+      {/* ── Bottom control bar ── quick + auto on the left, Scan on the right ── */}
+      <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Select
+            value={profile}
+            onValueChange={(v) => setProfile(v as ScanProfile)}
+            disabled={running}
+          >
+            <SelectTrigger className="h-8 text-xs data-[size=default]:h-8">
+              <SelectValue placeholder="Profile" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="quick">Quick</SelectItem>
+              <SelectItem value="standard">Standard</SelectItem>
+            </SelectContent>
+          </Select>
+          <AiModelSelector
+            selection={selection}
+            onChange={setSelection}
+            disabled={running}
+            className="h-8 data-[size=default]:h-8"
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="default"
+          size="icon"
+          className="shrink-0 rounded-full"
+          disabled={running || !url.trim()}
+          aria-label={running ? "Scanning…" : "Scan"}
+        >
           {running ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Send className="mr-2 h-4 w-4" />
+            <Send className="h-4 w-4" />
           )}
-          {running ? "Scanning…" : "Scan"}
         </Button>
       </div>
 
       {!authed && (
-        <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={authorized}
-            onChange={(e) => setAuthorized(e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 accent-emerald-600"
-          />
-          <span>
-            I own this site or have explicit permission from the owner to
-            scan it for security vulnerabilities.
-          </span>
-        </label>
+        <div className="px-3 pb-3">
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={authorized}
+              onChange={(e) => setAuthorized(e.target.checked)}
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-emerald-600"
+            />
+            <span className="min-w-0">
+              I own this site or have explicit permission from the owner to
+              scan it for security vulnerabilities.
+            </span>
+          </label>
+        </div>
       )}
     </form>
   );

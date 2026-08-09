@@ -90,7 +90,7 @@ export function FindingDetail({
         </button>
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-muted-foreground" />
-          <h1 className="text-2xl font-bold text-foreground">Finding #{findingId}</h1>
+          <h1 className="text-2xl font-bold text-foreground">Finding details</h1>
           {finding && (
             <Badge className={`border text-[10px] uppercase ${severityClass(finding.severity)}`}>
               {finding.severity}
@@ -228,7 +228,7 @@ export function FindingDetail({
           {scanId && scan.data && "recon" in scan.data && (
             <div className="flex items-center gap-2 text-sm">
               <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">From scan #{scanId}:</span>
+              <span className="text-muted-foreground">From scan:</span>
               <Link
                 href={`/dashboard/scans/${scanId}`}
                 className="inline-flex items-center font-medium text-emerald-700 hover:underline"
@@ -246,7 +246,7 @@ export function FindingDetail({
 
       {scanId && !findings.isLoading && !finding && (
         <p className="text-sm text-muted-foreground">
-          Finding not found in scan #{scanId}.
+          Finding not found in this scan.
         </p>
       )}
     </div>

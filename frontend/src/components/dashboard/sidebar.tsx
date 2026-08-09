@@ -145,23 +145,6 @@ export function Sidebar({
                   {t("nav.profile")}
                 </TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={logout}
-                      aria-label={t("sidebar.signOut")}
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </Button>
-                  }
-                />
-                <TooltipContent side="right">
-                  {t("sidebar.signOut")}
-                </TooltipContent>
-              </Tooltip>
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-lg px-2 py-2">

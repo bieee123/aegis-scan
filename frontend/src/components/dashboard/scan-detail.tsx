@@ -147,10 +147,21 @@ export function ScanDetail({ scanId }: { scanId: string }) {
   const fullReport =
     report.data && "recon" in report.data ? (report.data as FullReport) : null;
   const recon = (fullReport?.recon ?? scanData?.recon ?? null) as Recon | null;
-  const aiAnalyses: AiAnalysisOut[] = fullReport?.ai_analyses ?? [];
+  const aiAnalyses: AiAnalysisOut[] = useMemo(
+    () => fullReport?.ai_analyses ?? [],
+    [fullReport],
+  );
   const executiveSummary = aiAnalyses.find(
     (a) => a.analysis_type === "executive_summary",
   );
+
+  const orderedAnalyses = useMemo(() => {
+    return [...aiAnalyses].sort((a, b) => {
+      if (a.analysis_type === "executive_summary") return -1;
+      if (b.analysis_type === "executive_summary") return 1;
+      return 0;
+    });
+  }, [aiAnalyses]);
 
   const topFindings = useMemo(() => {
     return [...findingsData]
@@ -210,7 +221,7 @@ export function ScanDetail({ scanId }: { scanId: string }) {
             )}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Scan #{scanId} · created {scanData ? formatRelative(scanData.created_at) : "…"}
+            created {scanData ? formatRelative(scanData.created_at) : "…"}
           </p>
         </div>
 
@@ -717,13 +728,14 @@ export function ScanDetail({ scanId }: { scanId: string }) {
               No AI analyses available for this scan.
             </p>
           )}
-          {aiAnalyses.map((a) => (
+          {orderedAnalyses.map((a) => (
             <Card key={a.id}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">
                   {a.analysis_type === "executive_summary"
                     ? "Executive summary"
-                    : `Finding analysis #${a.finding_id ?? ""}`}
+                    : findingsData.find((f) => f.id === a.finding_id)?.title ??
+                      "Finding analysis"}
                   <Badge variant="outline" className="ml-2 text-[10px]">
                     {a.provider}
                   </Badge>

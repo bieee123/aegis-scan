@@ -57,7 +57,7 @@ export function ReportDetail({ scanId }: { scanId: string }) {
           href={`/dashboard/scans/${scanId}`}
           className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Scan #{scanId}
+          <ArrowLeft className="h-3.5 w-3.5" /> Scan
         </Link>
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-muted-foreground" />

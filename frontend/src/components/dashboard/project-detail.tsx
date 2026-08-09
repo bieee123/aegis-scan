@@ -25,7 +25,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         <div className="flex items-center gap-2">
           <FolderKanban className="h-5 w-5 text-muted-foreground" />
           <h1 className="text-2xl font-bold text-foreground">
-            Project #{projectId}
+            Project details
           </h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">

@@ -50,7 +50,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
         <div className="flex items-center gap-2">
           <Globe className="h-5 w-5 text-muted-foreground" />
           <h1 className="truncate text-2xl font-bold text-foreground">
-            {target.data?.hostname || `Target #${targetId}`}
+            {target.data?.hostname || `Target`}
           </h1>
         </div>
         <p className="mt-1 truncate text-sm text-muted-foreground">{target.data?.url}</p>
@@ -113,7 +113,7 @@ export function TargetDetail({ targetId }: { targetId: string }) {
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="text-sm text-foreground">
-                  Scan #{s.id} · {s.profile}
+                  {s.profile}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
