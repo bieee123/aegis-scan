@@ -21,6 +21,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.catalog import (
+    BYOK_PROVIDERS,
+    ModelSelectionError,
+    byok_model_options,
+    free_model_options,
+    validate_model_selection,
+)
+from app.api.auth import get_current_user
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models import (
@@ -31,9 +39,11 @@ from app.models import (
     Scan,
     ScanJob,
     Target,
+    User,
 )
 from app.schemas import (
     AiAnalysisOut,
+    AiModelCatalogOut,
     AiStatusOut,
     AnonymousScanCreate,
     ChatMessageCreate,
@@ -47,8 +57,18 @@ from app.schemas import (
     ScanPreview,
     TargetCreate,
     TargetOut,
+    UserApiKeyCreate,
+    UserApiKeyOut,
 )
 from app.services.authorization import confirm_authorization, scan_owned_by
+from app.services.byok import (
+    count_free_scans_today,
+    delete_user_api_key,
+    get_user_api_key,
+    list_user_api_key_providers,
+    save_user_api_key,
+    store_api_key,
+)
 from app.services.metrics import metrics_prometheus, record_rate_limit_rejection
 from app.services.rate_limit import (
     RateLimitExceededError,
@@ -126,6 +146,63 @@ def _require_full_access(scan: Scan, request: Request) -> None:
             status_code=403,
             detail="Full scan details require ownership of this scan.",
         )
+
+
+async def _prepare_scan_ai(
+    scan: Scan,
+    *,
+    session: AsyncSession,
+    provider: str | None,
+    model: str | None,
+    api_key: str | None,
+    user_id: int | None,
+) -> None:
+    """Validate the landing-page model selection and stamp the scan.
+
+    BYOK selections store the (encrypted) key against the scan id; free-tier
+    selections are capped by the daily free quota. Raises HTTPException on
+    invalid selections or when the quota is exhausted.
+    """
+    settings = get_settings()
+    api_key = (api_key or "").strip() or None
+    if (
+        api_key is None
+        and provider
+        and provider.strip().lower() in BYOK_PROVIDERS
+        and user_id is not None
+    ):
+        api_key = await get_user_api_key(
+            session, user_id, provider.strip().lower()
+        )
+    try:
+        sel_provider, sel_model, key_source = validate_model_selection(
+            settings, provider=provider, model=model, api_key=api_key
+        )
+    except ModelSelectionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    scan.ai_provider_requested = sel_provider
+    scan.ai_model_requested = sel_model
+    scan.ai_key_source = key_source
+
+    if key_source == "byok":
+        await store_api_key(session, scan.id, api_key.strip())
+    elif key_source == "free":
+        used = await count_free_scans_today(
+            session,
+            user_id=user_id,
+            anonymous_session_id=scan.anonymous_session_id,
+            exclude_scan_id=scan.id,
+        )
+        limit = settings.ai_free_daily_quota
+        if limit and used >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=(
+                    f"Free AI analysis daily quota reached ({limit}/day). "
+                    "Use your own API key or try again tomorrow."
+                ),
+            )
 
 
 def _scan_preview(scan: Scan) -> ScanPreview:
@@ -308,6 +385,15 @@ async def create_scan(
         profile=payload.profile,
     )
     session.add(scan)
+    await session.flush()
+    await _prepare_scan_ai(
+        scan,
+        session=session,
+        provider=payload.provider,
+        model=payload.model,
+        api_key=payload.api_key,
+        user_id=_user_id_from_request(request),
+    )
     await session.commit()
     await session.refresh(scan)
 
@@ -405,6 +491,15 @@ async def create_anonymous_scan(
         profile=payload.profile,
     )
     session.add(scan)
+    await session.flush()
+    await _prepare_scan_ai(
+        scan,
+        session=session,
+        provider=payload.provider,
+        model=payload.model,
+        api_key=payload.api_key,
+        user_id=_user_id_from_request(request),
+    )
     await session.commit()
     await session.refresh(scan)
 
@@ -638,9 +733,15 @@ async def _load_owned_report_data(
 
 @router.get("/ai/status", response_model=dict, tags=["ai"])
 async def ai_config_status() -> dict:
-    """Global AI configuration status (public, no findings exposed)."""
+    """Global AI configuration status (public, no findings exposed).
+
+    ``provider_order`` lists only free-tier providers (those with a configured
+    server key), in fallback order — BYOK providers are never listed here.
+    """
     settings = get_settings()
     order = [o.strip() for o in (settings.ai_provider_order or "").split(",") if o.strip()]
+    free_providers = {opt["provider"] for opt in free_model_options(settings)}
+    order = [p for p in order if p in free_providers]
     return {
         "enabled": settings.ai_enabled,
         "provider_order": order,
@@ -649,6 +750,83 @@ async def ai_config_status() -> dict:
         "max_tokens": settings.ai_max_tokens,
         "prompt_versions": settings.ai_prompt_versions,
     }
+
+
+@router.get("/ai/models", response_model=AiModelCatalogOut, tags=["ai"])
+async def ai_model_catalog(
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> dict:
+    """Model dropdown catalog for the landing page (public, no findings).
+
+    ``free`` lists providers whose server key is configured (quota-capped);
+    ``byok`` lists curated models unlockable with the user's own key.
+    ``free_quota`` reports today's free-tier scan usage for the current owner.
+    """
+    settings = get_settings()
+    user_id = _user_id_from_request(request)
+    session_id = request.headers.get("X-Session-Id")
+    used = await count_free_scans_today(
+        session, user_id=user_id, anonymous_session_id=session_id
+    )
+    my_keys = await list_user_api_key_providers(session, user_id)
+    return {
+        "free": free_model_options(settings),
+        "byok": byok_model_options(),
+        "free_quota": {"used": used, "limit": settings.ai_free_daily_quota},
+        "my_keys": my_keys,
+    }
+
+
+@router.get("/ai/my-keys", response_model=list[UserApiKeyOut], tags=["ai"])
+async def list_my_api_keys(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[dict[str, str]]:
+    """Providers the current user has saved a BYOK key for (keys never exposed)."""
+    providers = await list_user_api_key_providers(session, user.id)
+    return [{"provider": p} for p in providers]
+
+
+@router.put(
+    "/ai/my-keys",
+    response_model=list[UserApiKeyOut],
+    tags=["ai"],
+)
+async def save_my_api_key(
+    payload: UserApiKeyCreate,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[dict[str, str]]:
+    """Save or replace the current user's BYOK key for a provider."""
+    provider = payload.provider.strip().lower()
+    if provider not in BYOK_PROVIDERS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Provider '{provider}' does not support BYOK keys.",
+        )
+    await save_user_api_key(session, user.id, provider, payload.api_key)
+    await session.commit()
+    providers = await list_user_api_key_providers(session, user.id)
+    return [{"provider": p} for p in providers]
+
+
+@router.delete(
+    "/ai/my-keys/{provider}",
+    response_model=list[UserApiKeyOut],
+    tags=["ai"],
+)
+async def delete_my_api_key(
+    provider: str,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> list[dict[str, str]]:
+    """Remove the current user's saved BYOK key for a provider."""
+    removed = await delete_user_api_key(session, user.id, provider.strip().lower())
+    if removed:
+        await session.commit()
+    providers = await list_user_api_key_providers(session, user.id)
+    return [{"provider": p} for p in providers]
 
 
 @router.get(

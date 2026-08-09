@@ -104,7 +104,12 @@ class Settings(BaseSettings):
     ai_timeout: float = 30.0
     ai_max_tokens: int = 800
     # Ordered fallback chain. rule_based is always appended last if missing.
-    ai_provider_order: str = "openai,anthropic,openrouter,ollama,rule_based"
+    ai_provider_order: str = "openai,anthropic,openrouter,groq,ollama,rule_based"
+
+    # Daily free-tier quota for AI analyses per owner (user / anonymous
+    # session). 0 disables the cap. Applies only to scans using the server
+    # free keys, never to BYOK scans (those cost the user, not us).
+    ai_free_daily_quota: int = 3
 
     # Cloud A — OpenAI (and any OpenAI-compatible endpoint).
     ai_openai_api_key: str = ""
@@ -120,6 +125,11 @@ class Settings(BaseSettings):
     ai_openrouter_api_key: str = ""
     ai_openrouter_base_url: str = "https://openrouter.ai/api/v1"
     ai_openrouter_model: str = "openai/gpt-4o-mini"
+
+    # Cloud D — Groq (OpenAI-compatible, free tier).
+    ai_groq_api_key: str = ""
+    ai_groq_base_url: str = "https://api.groq.com/openai/v1"
+    ai_groq_model: str = "llama-3.3-70b-versatile"
 
     # Local AI — Ollama (opt-in, no API key).
     ai_ollama_enabled: bool = False
@@ -166,6 +176,7 @@ class Settings(BaseSettings):
                 self.ai_openai_api_key,
                 self.ai_anthropic_api_key,
                 self.ai_openrouter_api_key,
+                self.ai_groq_api_key,
             )
             if key
         ]

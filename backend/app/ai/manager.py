@@ -262,67 +262,156 @@ def _render_summary_prompt(context: SummaryContext, prompt_version: str) -> str:
     return render_prompt(prompt_version, context=json.dumps(asdict(context), default=str, indent=2))
 
 
-def build_provider_chain(settings: Settings | None = None) -> list[AIProvider]:
-    """Build the enabled fallback chain from settings (rule_based always last)."""
-    settings = settings or get_settings()
-    if not settings.ai_enabled:
-        return []
-
+def _build_provider(
+    name: str, *, api_key: str, base_url: str, model: str, settings: Settings
+) -> "AIProvider | None":
+    """Construct one provider from explicit config, or None if unsupported."""
     from app.ai.providers.anthropic import AnthropicProvider
     from app.ai.providers.ollama import OllamaProvider
     from app.ai.providers.openai import OpenAICompatibleProvider, OpenRouterProvider
     from app.ai.providers.rule_based import RuleBasedProvider
 
+    if name == "openai" and api_key:
+        return OpenAICompatibleProvider(
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if name == "anthropic" and api_key:
+        return AnthropicProvider(
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if name == "openrouter" and api_key:
+        return OpenRouterProvider(
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if name == "groq" and api_key:
+        return OpenAICompatibleProvider(
+            name="groq",
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if name == "ollama" and settings.ai_ollama_enabled:
+        return OllamaProvider(
+            url=base_url or settings.ai_ollama_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if name == "rule_based":
+        return RuleBasedProvider()
+    if api_key:
+        # Any other provider is treated as OpenAI-compatible (Google Gemini,
+        # Mistral, DeepSeek, xAI, Together, Cerebras, Fireworks, Perplexity,
+        # Qwen, Moonshot, NVIDIA NIM, ...).
+        return OpenAICompatibleProvider(
+            name=name,
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout=settings.ai_timeout,
+            max_tokens=settings.ai_max_tokens,
+        )
+    return None
+
+
+def build_provider_chain(
+    settings: Settings | None = None,
+    *,
+    overrides: dict[str, dict[str, str]] | None = None,
+) -> list[AIProvider]:
+    """Build the enabled fallback chain from settings (rule_based always last).
+
+    ``overrides`` maps a provider name to ``{api_key, base_url, model}``. An
+    overridden provider is placed first in the chain (e.g. the model the user
+    picked on the landing page) while the configured providers remain as
+    fallback, so the chain is: chosen provider -> free keys -> rule_based.
+    """
+    settings = settings or get_settings()
+    if not settings.ai_enabled:
+        return []
+
+    from app.ai.providers.rule_based import RuleBasedProvider
+
+    overrides = overrides or {}
     order = [name.strip().lower() for name in settings.ai_provider_order.split(",") if name.strip()]
+
     chain: list[AIProvider] = []
     for name in order:
-        if name == "openai" and settings.ai_openai_api_key:
-            chain.append(
-                OpenAICompatibleProvider(
-                    api_key=settings.ai_openai_api_key,
-                    base_url=settings.ai_openai_base_url,
-                    model=settings.ai_openai_model,
-                    timeout=settings.ai_timeout,
-                    max_tokens=settings.ai_max_tokens,
-                )
-            )
-        elif name == "anthropic" and settings.ai_anthropic_api_key:
-            chain.append(
-                AnthropicProvider(
-                    api_key=settings.ai_anthropic_api_key,
-                    base_url=settings.ai_anthropic_base_url,
-                    model=settings.ai_anthropic_model,
-                    timeout=settings.ai_timeout,
-                    max_tokens=settings.ai_max_tokens,
-                )
-            )
-        elif name == "openrouter" and settings.ai_openrouter_api_key:
-            chain.append(
-                OpenRouterProvider(
-                    api_key=settings.ai_openrouter_api_key,
-                    base_url=settings.ai_openrouter_base_url,
-                    model=settings.ai_openrouter_model,
-                    timeout=settings.ai_timeout,
-                    max_tokens=settings.ai_max_tokens,
-                )
-            )
-        elif name == "ollama" and settings.ai_ollama_enabled:
-            chain.append(
-                OllamaProvider(
-                    url=settings.ai_ollama_url,
-                    model=settings.ai_ollama_model,
-                    timeout=settings.ai_timeout,
-                    max_tokens=settings.ai_max_tokens,
-                )
-            )
-        elif name == "rule_based":
-            chain.append(RuleBasedProvider())
+        if name in overrides:
+            continue
+        if name == "openai":
+            config = {
+                "api_key": settings.ai_openai_api_key,
+                "base_url": settings.ai_openai_base_url,
+                "model": settings.ai_openai_model,
+            }
+        elif name == "anthropic":
+            config = {
+                "api_key": settings.ai_anthropic_api_key,
+                "base_url": settings.ai_anthropic_base_url,
+                "model": settings.ai_anthropic_model,
+            }
+        elif name == "openrouter":
+            config = {
+                "api_key": settings.ai_openrouter_api_key,
+                "base_url": settings.ai_openrouter_base_url,
+                "model": settings.ai_openrouter_model,
+            }
+        elif name == "groq":
+            config = {
+                "api_key": settings.ai_groq_api_key,
+                "base_url": settings.ai_groq_base_url,
+                "model": settings.ai_groq_model,
+            }
+        elif name == "ollama":
+            config = {
+                "api_key": "",
+                "base_url": settings.ai_ollama_url,
+                "model": settings.ai_ollama_model,
+            }
+        else:
+            config = {"api_key": "", "base_url": "", "model": ""}
+        provider = _build_provider(name, settings=settings, **config)
+        if provider is not None:
+            chain.append(provider)
+
+    # Overridden providers lead the chain (chosen model first), preserving
+    # override order.
+    override_chain: list[AIProvider] = []
+    for name, config in overrides.items():
+        provider = _build_provider(
+            name, settings=settings, **{k: v for k, v in config.items()}
+        )
+        if provider is not None:
+            override_chain.append(provider)
+    chain = override_chain + chain
 
     if not any(provider.kind == "rule_based" for provider in chain):
         chain.append(RuleBasedProvider())
     return chain
 
 
-def build_manager(settings: Settings | None = None) -> AIManager:
+def build_manager(
+    settings: Settings | None = None,
+    *,
+    overrides: dict[str, dict[str, str]] | None = None,
+) -> AIManager:
     settings = settings or get_settings()
-    return AIManager(build_provider_chain(settings), max_retries=settings.ai_max_retries)
+    return AIManager(
+        build_provider_chain(settings, overrides=overrides),
+        max_retries=settings.ai_max_retries,
+    )

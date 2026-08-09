@@ -19,6 +19,7 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.finding import Finding
+    from app.models.scan_api_key import ScanApiKey
     from app.models.scan_job import ScanJob
     from app.models.target import Target
     from app.models.user import User
@@ -63,6 +64,12 @@ class Scan(Base):
     )
     security_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     ai_mode: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    # AI model selection audit (BYOK / free tier). These record what the user
+    # asked for so reports and usage can distinguish free-tier scans from
+    # bring-your-own-key scans. The key itself is never stored here.
+    ai_model_requested: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    ai_provider_requested: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    ai_key_source: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     recon: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[Optional[datetime]] = mapped_column(
@@ -74,6 +81,9 @@ class Scan(Base):
     owner: Mapped[Optional["User"]] = relationship(back_populates="scans")
     job: Mapped["ScanJob"] = relationship(
         back_populates="scan", cascade="all, delete-orphan"
+    )
+    api_key: Mapped[Optional["ScanApiKey"]] = relationship(
+        back_populates="scan", cascade="all, delete-orphan", uselist=False
     )
     findings: Mapped[list["Finding"]] = relationship(
         back_populates="scan", cascade="all, delete-orphan"

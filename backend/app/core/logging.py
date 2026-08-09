@@ -18,6 +18,10 @@ import re
 _BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+")
 _AUTHZ_RE = re.compile(r"(?i)\b(authorization)\s*[:=]\s*[^\s,;]+")
 _API_KEY_RE = re.compile(r"(?i)\b(api[_-]?key|apikey)\s*[:=]\s*[^\s,;]+")
+# JSON bodies, e.g. {"api_key": "sk-..."} or "provider_api_key": "..." in query.
+_API_KEY_JSON_RE = re.compile(
+    r'(?i)("(?:[a-z0-9_-]*api[_-]?key[a-z0-9_-]*)"\s*:\s*")[^"]{6,}(")'
+)
 _PASSWORD_RE = re.compile(r"(?i)\b(password|passwd|pwd)\s*[:=]\s*[^\s,;]+")
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
 _SESSION_RE = re.compile(r"(?i)\b(session[_-]?token|session[_-]?id)\s*[:=]\s*[^\s,;]+")
@@ -32,6 +36,7 @@ def redact_sensitive(text: str) -> str:
     text = _JWT_RE.sub("[REDACTED]", text)
     text = _AUTHZ_RE.sub(r"\1=[REDACTED]", text)
     text = _API_KEY_RE.sub(r"\1=[REDACTED]", text)
+    text = _API_KEY_JSON_RE.sub(r"\1[REDACTED]\2", text)
     text = _PASSWORD_RE.sub(r"\1=[REDACTED]", text)
     text = _SESSION_RE.sub(r"\1=[REDACTED]", text)
     text = _SECRET_RE.sub(r"\1=[REDACTED]", text)

@@ -14,6 +14,7 @@ from app.core.database import Base
 if TYPE_CHECKING:
     from app.models.project import Project
     from app.models.scan import Scan
+    from app.models.user_api_key import UserApiKey
 
 
 class UserRole(str, enum.Enum):
@@ -40,6 +41,9 @@ class User(Base):
 
     projects: Mapped[list["Project"]] = relationship(back_populates="owner")
     scans: Mapped[list["Scan"]] = relationship(back_populates="owner")
+    api_keys: Mapped[list["UserApiKey"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email!r}>"
