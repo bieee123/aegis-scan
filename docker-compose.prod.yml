@@ -35,8 +35,7 @@ services:
           cpus: "1.0"
 
   migrate:
-    build:
-      context: ./backend
+    image: ghcr.io/bieee123/aegis-scan:backend-latest
     restart: "no"
     environment:
       POSTGRES_HOST: db
@@ -52,8 +51,7 @@ services:
     command: ["alembic", "upgrade", "head"]
 
   api:
-    build:
-      context: ./backend
+    image: ghcr.io/bieee123/aegis-scan:backend-latest
     restart: unless-stopped
     environment:
       POSTGRES_HOST: db
@@ -90,8 +88,7 @@ services:
         condition: service_completed_successfully
 
   worker:
-    build:
-      context: ./backend
+    image: ghcr.io/bieee123/aegis-scan:backend-latest
     restart: unless-stopped
     environment:
       POSTGRES_HOST: db
