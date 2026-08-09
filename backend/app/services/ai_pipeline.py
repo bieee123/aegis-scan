@@ -25,6 +25,7 @@ from app.ai.manager import AIManager, build_manager
 from app.core.config import Settings, get_settings
 from app.models import AiAnalysis, AiProviderUsage, Finding, Scan
 from app.models.ai import ANALYSIS_TYPE_FINDING, ANALYSIS_TYPE_SUMMARY
+from app.services.byok import discard_api_key, retrieve_api_key
 from app.services.metrics import record_ai_attempt, record_ai_fallback
 
 logger = logging.getLogger("aegisscan.ai.pipeline")
@@ -39,6 +40,7 @@ async def run_ai_analysis(
     *,
     target_url: str,
     settings: Settings | None = None,
+    provider_override: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Analyze a scan's findings through the fallback chain. Never raises."""
     settings = settings or get_settings()
@@ -54,7 +56,14 @@ async def run_ai_analysis(
         scan.ai_mode = "AI UNAVAILABLE"
         return result
 
-    manager = build_manager(settings)
+    if provider_override is None:
+        provider_override = await _resolve_provider_override(session, scan, settings)
+
+    manager = (
+        build_manager(settings, overrides=provider_override)
+        if provider_override
+        else build_manager(settings)
+    )
     result["providers"] = manager.chain
 
     try:
@@ -97,6 +106,7 @@ async def run_ai_analysis(
 
     await _persist_usage(session, manager, scan)
     scan.ai_mode = manager.status
+    await discard_api_key(session, scan.id)
 
     for provider in manager.chain:
         record_ai_attempt(provider, manager.status.lower().replace(" ", "_"))
@@ -115,6 +125,49 @@ async def run_ai_analysis(
     )
     result["status"] = manager.status
     return result
+
+
+async def _resolve_provider_override(
+    session: AsyncSession,
+    scan: Scan,
+    settings: Settings,
+) -> dict[str, dict[str, str]] | None:
+    """Build the provider override for a scan's requested model.
+
+    - BYOK scans use the user's stored (encrypted) key + requested model.
+    - Free-tier scans pin the chosen provider's configured free key/model.
+    Returns None when nothing can/should be pinned, leaving the default chain.
+    """
+    from app.ai.catalog import provider_base_url, provider_config
+
+    provider = scan.ai_provider_requested
+    if not provider:
+        return None
+
+    if scan.ai_key_source == "byok":
+        api_key = await retrieve_api_key(session, scan.id)
+        if not api_key and scan.user_id is not None:
+            from app.services.byok import get_user_api_key
+
+            api_key = await get_user_api_key(session, scan.user_id, provider)
+        if not api_key or not scan.ai_model_requested:
+            return None
+        base_url = provider_base_url(settings, provider)
+        if base_url is None:
+            return None
+        return {
+            provider: {
+                "api_key": api_key,
+                "base_url": base_url,
+                "model": scan.ai_model_requested,
+            }
+        }
+    if scan.ai_key_source == "free":
+        config = provider_config(settings, provider)
+        if config is None:
+            return None
+        return {provider: config}
+    return None
 
 
 async def _already_analyzed_ids(session: AsyncSession, scan_id: int) -> set[int]:
