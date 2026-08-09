@@ -4,11 +4,16 @@ name: aegisscan-prod
 # AegisScan production stack (Sprint 5 deployment).
 #
 # Services: db (Postgres), api (FastAPI), worker (scanner isolation), migrate
-# (one-shot alembic), monitor (Prometheus), backup (pg_dump on cron).
+# (one-shot alembic), frontend (Next.js standalone), monitor (Prometheus),
+# backup (pg_dump on cron).
 #
 # Secrets (PRD section 55): API keys and DB credentials are injected as Docker
 # secrets under /run/secrets and read by app/core/config.py. Provide them via
 # an env_file or docker secret files; NEVER commit real values.
+#
+# NOTE: the frontend image bakes NEXT_PUBLIC_API_URL at build time (GitHub
+# Actions var). Set it to the public URL of the API, e.g. http://<VPS_IP>:8000,
+# and set CORS_ORIGINS in .env to the frontend origin, e.g. http://<VPS_IP>:3002.
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
@@ -124,6 +129,17 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  frontend:
+    image: ghcr.io/bieee123/aegis-scan:frontend-latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    ports:
+      - "${FRONTEND_PORT:-3002}:3000"
+    depends_on:
+      - api
 
   monitor:
     image: prom/prometheus:latest
