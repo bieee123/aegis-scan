@@ -76,4 +76,8 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Validate prod compose config
-        run: docker compose -f docker-compose.prod.yml config --quiet
+        run: |
+          cp .env.example .env
+          mkdir -p secrets
+          touch secrets/POSTGRES_PASSWORD secrets/JWT_SECRET secrets/AI_OPENAI_API_KEY secrets/AI_ANTHROPIC_API_KEY secrets/AI_OPENROUTER_API_KEY
+          docker compose -f docker-compose.prod.yml config --quiet
