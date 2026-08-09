@@ -5,6 +5,7 @@ import axios, { AxiosError } from "axios";
 import type {
   AiAnalysisOut,
   AiConfigStatus,
+  AiModelCatalog,
   AiStatusOut,
   ChatMessage,
   ChatRole,
@@ -158,6 +159,9 @@ export const api = {
     url: string;
     profile: ScanProfile;
     anonymous_session_id: string;
+    provider?: string;
+    model?: string;
+    api_key?: string;
   }): Promise<ScanOut> {
     const { data } = await client.post<ScanOut>("/api/v1/scans/anonymous", {
       ...payload,
@@ -222,6 +226,10 @@ export const api = {
     const { data } = await client.get<AiConfigStatus>("/api/v1/ai/status");
     return data;
   },
+  async aiModelCatalog(): Promise<AiModelCatalog> {
+    const { data } = await client.get<AiModelCatalog>("/api/v1/ai/models");
+    return data;
+  },
   async scanAiStatus(scanId: number | string): Promise<AiStatusOut> {
     const { data } = await client.get<AiStatusOut>(`/api/v1/scans/${scanId}/ai-status`);
     return data;
@@ -238,6 +246,23 @@ export const api = {
   async aiUsage(): Promise<ProviderUsageOut[]> {
     const { data } = await client.get<ProviderUsageOut[]>("/api/v1/ai/usage");
     return data;
+  },
+  async listMyKeys(): Promise<string[]> {
+    const { data } = await client.get<{ provider: string }[]>("/api/v1/ai/my-keys");
+    return data.map((k) => k.provider);
+  },
+  async saveMyKey(provider: string, apiKey: string): Promise<string[]> {
+    const { data } = await client.put<{ provider: string }[]>("/api/v1/ai/my-keys", {
+      provider,
+      api_key: apiKey,
+    });
+    return data.map((k) => k.provider);
+  },
+  async deleteMyKey(provider: string): Promise<string[]> {
+    const { data } = await client.delete<{ provider: string }[]>(
+      `/api/v1/ai/my-keys/${encodeURIComponent(provider)}`,
+    );
+    return data.map((k) => k.provider);
   },
 
   async health(): Promise<boolean> {

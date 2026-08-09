@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   Activity,
@@ -9,7 +10,10 @@ import {
   BrainCircuit,
   CheckCircle2,
   Cpu,
+  KeyRound,
+  Loader2,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import {
   Bar,
@@ -20,12 +24,38 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api } from "@/lib/api";
+import { api, apiError } from "@/lib/api";
 import { formatUrlPreview } from "@/lib/format";
-import type { ProviderUsageOut, ScanPreview } from "@/lib/types";
+import type {
+  ByokProviderModels,
+  FreeModelOption,
+  ProviderUsageOut,
+  ScanPreview,
+} from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const PROVIDER_LABELS: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  openrouter: "OpenRouter",
+  groq: "Groq",
+  ollama: "Ollama",
+};
+
+function providerLabel(provider: string): string {
+  return PROVIDER_LABELS[provider] ?? provider;
+}
 
 const MODES = [
   {
@@ -105,10 +135,102 @@ function providerHealth(agg: ProviderAgg) {
   return { label: "Degraded", className: "bg-amber-100 text-amber-700" };
 }
 
+type ProviderRow = ProviderAgg & {
+  source: "free" | "byok" | "both" | "usage";
+  active: boolean;
+  freeModel?: string;
+  byokModels: string[];
+};
+
+function emptyRow(provider: string, source: ProviderRow["source"]): ProviderRow {
+  return {
+    provider,
+    source,
+    active: false,
+    freeModel: undefined,
+    byokModels: [],
+    model: null,
+    requests: 0,
+    successes: 0,
+    failures: 0,
+    rate_limit_hits: 0,
+    tokens_used: 0,
+  };
+}
+
+function buildProviderRows(opts: {
+  free: FreeModelOption[];
+  byok: ByokProviderModels[];
+  usage: ProviderAgg[];
+  providerOrder: string[];
+  myKeys: string[];
+}): ProviderRow[] {
+  const map = new Map<string, ProviderRow>();
+  const myKeysSet = new Set(opts.myKeys);
+
+  for (const f of opts.free) {
+    map.set(f.provider, { ...emptyRow(f.provider, "free"), freeModel: f.model });
+  }
+  // BYOK providers appear only when the user has saved a key for them —
+  // the curated catalog is not shown by default.
+  for (const b of opts.byok) {
+    if (!myKeysSet.has(b.provider)) continue;
+    const existing = map.get(b.provider);
+    if (existing) {
+      existing.source = "both";
+      existing.byokModels = b.models;
+    } else {
+      map.set(b.provider, { ...emptyRow(b.provider, "byok"), byokModels: b.models });
+    }
+  }
+  for (const u of opts.usage) {
+    const existing = map.get(u.provider);
+    if (existing) {
+      Object.assign(existing, {
+        model: u.model,
+        requests: u.requests,
+        successes: u.successes,
+        failures: u.failures,
+        rate_limit_hits: u.rate_limit_hits,
+        tokens_used: u.tokens_used,
+      });
+    } else {
+      map.set(u.provider, { ...emptyRow(u.provider, "usage"), ...u });
+    }
+  }
+
+  // The active provider is the first configured (free) provider in the
+  // fallback chain — the one the scanner will try first by default.
+  const freeSet = new Set(opts.free.map((f) => f.provider));
+  const active = opts.providerOrder.find((p) => freeSet.has(p));
+  if (active) {
+    const row = map.get(active);
+    if (row) row.active = true;
+  }
+
+  const orderIndex = (p: string) => {
+    const i = opts.providerOrder.indexOf(p);
+    return i === -1 ? opts.providerOrder.length : i;
+  };
+  const rank = (r: ProviderRow) =>
+    r.source === "free" || r.source === "both" ? 0 : r.source === "byok" ? 1 : 2;
+
+  return [...map.values()].sort((a, b) => {
+    if (a.active !== b.active) return a.active ? -1 : 1;
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    return orderIndex(a.provider) - orderIndex(b.provider);
+  });
+}
+
 export function AiTab() {
+  const queryClient = useQueryClient();
   const config = useQuery({
     queryKey: ["ai-config"],
     queryFn: () => api.aiConfig(),
+  });
+  const catalog = useQuery({
+    queryKey: ["ai-models"],
+    queryFn: () => api.aiModelCatalog(),
   });
   const usage = useQuery({
     queryKey: ["ai-usage"],
@@ -120,13 +242,60 @@ export function AiTab() {
     queryFn: () => api.listScans(100, "me"),
     retry: false,
   });
+  const myKeys = useQuery({
+    queryKey: ["ai-my-keys"],
+    queryFn: () => api.listMyKeys(),
+    retry: false,
+  });
+
+  const [newProvider, setNewProvider] = useState<string>("");
+  const [newKey, setNewKey] = useState<string>("");
+  const [keyError, setKeyError] = useState<string | null>(null);
+
+  const saveKey = useMutation({
+    mutationFn: ({ provider, apiKey }: { provider: string; apiKey: string }) =>
+      api.saveMyKey(provider, apiKey),
+    onSuccess: (providers) => {
+      queryClient.setQueryData(["ai-my-keys"], providers);
+      queryClient.invalidateQueries({ queryKey: ["ai-models"] });
+      setNewKey("");
+      setNewProvider("");
+      setKeyError(null);
+    },
+    onError: (err) => setKeyError(apiError(err)),
+  });
+  const deleteKey = useMutation({
+    mutationFn: (provider: string) => api.deleteMyKey(provider),
+    onSuccess: (providers) => {
+      queryClient.setQueryData(["ai-my-keys"], providers);
+      queryClient.invalidateQueries({ queryKey: ["ai-models"] });
+    },
+    onError: (err) => setKeyError(apiError(err)),
+  });
 
   const c = config.data;
   const providers = aggregateByProvider(usage.data);
   const chartData = usageByDay(usage.data);
+  const providerRows = buildProviderRows({
+    free: catalog.data?.free ?? [],
+    byok: catalog.data?.byok ?? [],
+    usage: providers,
+    providerOrder: c?.provider_order ?? [],
+    myKeys: myKeys.data ?? [],
+  });
   const aiScans: ScanPreview[] = (scans.data ?? [])
     .filter((s) => s.ai_mode)
     .slice(0, 8);
+  const savedKeys = myKeys.data ?? [];
+  const byokProviders = catalog.data?.byok ?? [];
+  const selectedProvider = newProvider;
+
+  const handleSaveKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    const provider = selectedProvider;
+    if (!provider || !newKey.trim()) return;
+    saveKey.mutate({ provider, apiKey: newKey.trim() });
+  };
 
   return (
     <div className="space-y-4">
@@ -186,23 +355,56 @@ export function AiTab() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {usage.isLoading && <Skeleton className="h-20 w-full" />}
+            {(usage.isLoading || catalog.isLoading) && (
+              <Skeleton className="h-20 w-full" />
+            )}
             {usage.error && (
               <p className="text-sm text-muted-foreground">No usage data available.</p>
             )}
-            {providers.map((p) => {
+            {providerRows.map((p) => {
               const health = providerHealth(p);
+              const subtitle = [
+                p.source !== "usage" && p.freeModel
+                  ? `Free · ${p.freeModel}`
+                  : null,
+                p.byokModels.length > 0
+                  ? `Your key · ${p.byokModels.slice(0, 2).join(", ")}${p.byokModels.length > 2 ? "…" : ""}`
+                  : null,
+                p.requests > 0
+                  ? `${p.successes}/${p.requests} ok · ${p.tokens_used} tok`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <div
                   key={p.provider}
-                  className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                  className={`flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm ${
+                    p.active ? "bg-violet-50/60 ring-1 ring-violet-200 dark:bg-violet-500/10" : ""
+                  }`}
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-foreground">{p.provider}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {p.model || "default"} · {p.successes}/{p.requests} ok ·{" "}
-                      {p.tokens_used} tok
+                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                      {providerLabel(p.provider)}
+                      {p.active && (
+                        <Badge className="bg-violet-100 text-violet-700 text-[10px]">
+                          Active
+                        </Badge>
+                      )}
+                      {p.source === "free" && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Free
+                        </Badge>
+                      )}
+                      {p.source === "byok" && (
+                        <Badge variant="outline" className="text-[10px]">
+                          Your key
+                        </Badge>
+                      )}
                     </p>
+                    {subtitle && (
+                      <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {p.failures > 0 && (
@@ -222,12 +424,123 @@ export function AiTab() {
                 </div>
               );
             })}
-            {usage.data && usage.data.length === 0 && (
-              <p className="text-sm text-muted-foreground">No usage recorded yet.</p>
+            {!usage.isLoading && !catalog.isLoading && providerRows.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No providers configured yet.
+              </p>
             )}
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <KeyRound className="h-4 w-4" /> Your API keys
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Bring your own key to unlock the BYOK models for a provider. Keys are
+            encrypted at rest, used only for your scans, and never shown again
+            once saved.
+          </p>
+
+          <form
+            onSubmit={handleSaveKey}
+            className="flex flex-col gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground">Provider</span>
+              <Select
+                value={selectedProvider}
+                onValueChange={(v) => setNewProvider(v ?? "")}
+              >
+                <SelectTrigger className="h-9 w-full data-[size=default]:h-9">
+                  <SelectValue placeholder="Select provider" />
+                </SelectTrigger>
+                <SelectContent>
+                  {byokProviders.map((p) => (
+                    <SelectItem key={p.provider} value={p.provider}>
+                      {providerLabel(p.provider)}
+                      {savedKeys.includes(p.provider) ? " · saved" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground">API key</span>
+              <Input
+                type="password"
+                value={newKey}
+                onChange={(e) => {
+                  setNewKey(e.target.value);
+                  if (keyError) setKeyError(null);
+                }}
+                placeholder="sk-…"
+                autoComplete="new-password"
+                data-1p-ignore
+                data-lpignore="true"
+                className="h-9 w-full text-sm"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={!selectedProvider || !newKey.trim() || saveKey.isPending}
+              className="h-9 shrink-0"
+            >
+              {saveKey.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              Save key
+            </Button>
+          </form>
+
+          {keyError && <p className="text-xs text-destructive">{keyError}</p>}
+          {(saveKey.error || deleteKey.error) && !keyError && (
+            <p className="text-xs text-destructive">
+              {apiError(saveKey.error ?? deleteKey.error)}
+            </p>
+          )}
+
+          <div className="space-y-1">
+            {myKeys.isLoading && <Skeleton className="h-10 w-full" />}
+            {!myKeys.isLoading && savedKeys.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No keys saved yet. Only free-tier providers are shown until you
+                add your own key.
+              </p>
+            )}
+            {savedKeys.map((p) => (
+              <div
+                key={p}
+                className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+              >
+                <span className="font-medium text-foreground">
+                  {providerLabel(p)}
+                  <Badge variant="outline" className="ml-2 text-[10px]">
+                    Your key
+                  </Badge>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:bg-red-50 dark:hover:bg-red-500/10"
+                  disabled={deleteKey.isPending}
+                  onClick={() => deleteKey.mutate(p)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-2">
@@ -277,7 +590,7 @@ export function AiTab() {
               className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent"
             >
               <span className="min-w-0 flex-1 truncate text-xs text-foreground">
-                {formatUrlPreview(s.recon_teaser?.url)} · #{s.id}
+                {formatUrlPreview(s.recon_teaser?.url)}
               </span>
               {s.security_score != null && (
                 <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">

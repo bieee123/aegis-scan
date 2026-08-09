@@ -56,6 +56,9 @@ export interface ScanOut {
   status: ScanStatus;
   security_score: number | null;
   ai_mode: string | null;
+  ai_model_requested: string | null;
+  ai_provider_requested: string | null;
+  ai_key_source: string | null;
   recon: Record<string, unknown> | null;
   started_at: string | null;
   completed_at: string | null;
@@ -202,4 +205,21 @@ export interface ProviderUsageOut {
   rate_limit_hits: number;
   tokens_used: number;
   date: string;
+}
+
+export interface FreeModelOption {
+  provider: string;
+  model: string;
+}
+
+export interface ByokProviderModels {
+  provider: string;
+  models: string[];
+}
+
+export interface AiModelCatalog {
+  free: FreeModelOption[];
+  byok: ByokProviderModels[];
+  free_quota: { used: number; limit: number };
+  my_keys?: string[];
 }
