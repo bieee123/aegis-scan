@@ -189,7 +189,7 @@ export interface AiConfigStatus {
   max_retries: number;
   timeout_seconds: number;
   max_tokens: number;
-  prompt_versions: number;
+  prompt_versions: string;
 }
 
 export interface ProviderUsageOut {

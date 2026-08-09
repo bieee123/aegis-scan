@@ -141,11 +141,33 @@ export function AiTab() {
             {c ? (
               <>
                 <ConfigRow label="Enabled" value={c.enabled ? "yes" : "no"} />
-                <ConfigRow label="Provider order" value={c.provider_order.join(", ") || "—"} />
+                <ConfigRow
+                  label="Provider order"
+                  value={
+                    c.provider_order.length > 0
+                      ? c.provider_order.map((p) => (
+                          <Badge key={p} variant="outline" className="text-xs">
+                            {p}
+                          </Badge>
+                        ))
+                      : "—"
+                  }
+                />
                 <ConfigRow label="Max retries" value={c.max_retries} />
                 <ConfigRow label="Timeout (s)" value={c.timeout_seconds} />
                 <ConfigRow label="Max tokens" value={c.max_tokens} />
-                <ConfigRow label="Prompt versions" value={c.prompt_versions} />
+                <ConfigRow
+                  label="Prompt versions"
+                  value={
+                    c.prompt_versions
+                      ? (c.prompt_versions.split(",").filter((v) => v.trim()).map((v) => (
+                          <Badge key={v} variant="outline" className="text-xs">
+                            {v.trim()}
+                          </Badge>
+                        )))
+                      : "—"
+                  }
+                />
               </>
             ) : (
               <div className="space-y-2">
@@ -302,7 +324,9 @@ function ConfigRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex justify-between gap-4">
       <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-foreground">{value}</span>
+      <span className="flex max-w-[70%] flex-wrap justify-end gap-1 font-medium text-foreground">
+        {value}
+      </span>
     </div>
   );
 }
