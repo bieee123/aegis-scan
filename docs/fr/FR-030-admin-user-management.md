@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | **ID** | FR-030 |
-| **Status** | Proposed |
+| **Status** | Implemented |
 | **Area** | Backend + Frontend |
 | **References** | `docs/add_admin_dashboard.md` §2.2, §4 · PRD §55 |
 
 ## Summary
 
-`/admin/users` lists all accounts across the platform with metadata, lets admins inspect a user's projects/scans, and perform account actions: suspend/reactivate, change role, force logout (revoke session), and trigger password reset email. Passwords and secrets are never displayed.
+`/admin/users` lists all accounts across the platform with metadata, lets admins inspect a user's projects/scans, and perform account actions: suspend/reactivate, change role, force logout (revoke session). Password reset email is deferred until the SMTP/reset flow exists. Passwords and secrets are never displayed.
 
 ## Actors & User Story
 
@@ -26,7 +26,7 @@
 | FR-030-04 | Aksi suspend / reactivate akun (`users.status`). Akun suspended tidak bisa login/scan. |
 | FR-030-05 | Aksi ubah role (dengan validasi role yang dikenal). |
 | FR-030-06 | Aksi force logout / revoke session (token user lama tidak berlaku). |
-| FR-030-07 | Aksi reset password → memicu email reset (bukan menampilkan password). |
+| FR-030-07 | **Deferred:** reset password via email — belum ada SMTP/reset flow di AegisScan; tidak termasuk rilis admin pertama. |
 | FR-030-08 | Tidak pernah menampilkan password/hash/API key user (PRD §55). |
 | FR-030-09 | Semua aksi tercatat di audit log (FR-037). |
 
@@ -39,7 +39,7 @@
 
 ## Technical Reference
 
-- **API (baru):** `GET /api/v1/admin/users`, `GET /api/v1/admin/users/{id}`, `PATCH /api/v1/admin/users/{id}` (status/role), `POST /api/v1/admin/users/{id}/force-logout`, `POST /api/v1/admin/users/{id}/reset-password`
+- **API (baru):** `GET /api/v1/admin/users`, `GET /api/v1/admin/users/{id}`, `PATCH /api/v1/admin/users/{id}` (status/role), `POST /api/v1/admin/users/{id}/force-logout` (reset-password deferred)
 - **DB:** `users.status` kolom baru, `users.role`
 - **UI:** `app/admin/users/page.tsx`, detail `app/admin/users/[id]/page.tsx`
 

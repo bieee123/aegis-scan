@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **ID** | FR-036 |
-| **Status** | Proposed |
+| **Status** | Implemented |
 | **Area** | Backend + Frontend |
 | **References** | `docs/add_admin_dashboard.md` §2.8 · PRD §57 · FR-025 |
 

@@ -7,6 +7,7 @@ Satu dokumen per fitur. Nama file: `FR-NNN-feature-name.md`.
 | Status | Arti |
 |---|---|
 | **Implemented** | Sudah ada di codebase (backend + frontend) |
+| **Placeholder** | Halaman/endpoint ada, data menunggu fitur lain (mis. v1.2.0) |
 | **Proposed** | Rencana — belum dieksekusi (menunggu approval) |
 | **Planned** | Terjadwal di roadmap rilis (lihat `docs/updatev*.md`) |
 
@@ -69,20 +70,20 @@ Satu dokumen per fitur. Nama file: `FR-NNN-feature-name.md`.
 | FR-026 | Rate Limiting | Implemented | [FR-026-rate-limiting.md](FR-026-rate-limiting.md) |
 | FR-027 | SSRF Protection | Implemented | [FR-027-ssrf-protection.md](FR-027-ssrf-protection.md) |
 
-### Admin Dashboard (Next Execution — Proposed)
+### Admin Dashboard
 
 | ID | Feature | Status | Doc |
 |---|---|---|---|
-| FR-028 | Admin Access Control | Proposed | [FR-028-admin-access-control.md](FR-028-admin-access-control.md) |
-| FR-029 | Admin Overview | Proposed | [FR-029-admin-overview.md](FR-029-admin-overview.md) |
-| FR-030 | Admin User Management | Proposed | [FR-030-admin-user-management.md](FR-030-admin-user-management.md) |
-| FR-031 | Admin Project & Target Management | Proposed | [FR-031-admin-project-target-management.md](FR-031-admin-project-target-management.md) |
-| FR-032 | Admin Scan Monitoring | Proposed | [FR-032-admin-scan-monitoring.md](FR-032-admin-scan-monitoring.md) |
-| FR-033 | Admin AI Provider Health | Proposed | [FR-033-admin-ai-provider-health.md](FR-033-admin-ai-provider-health.md) |
-| FR-034 | Admin Schedule & Notification Monitoring | Proposed | [FR-034-admin-schedule-notification-monitoring.md](FR-034-admin-schedule-notification-monitoring.md) |
-| FR-035 | Admin Abuse & Rate Limit Monitoring | Proposed | [FR-035-admin-abuse-rate-limit-monitoring.md](FR-035-admin-abuse-rate-limit-monitoring.md) |
-| FR-036 | Admin System & Infra Health | Proposed | [FR-036-admin-system-infra-health.md](FR-036-admin-system-infra-health.md) |
-| FR-037 | Admin Audit Log | Proposed | [FR-037-admin-audit-log.md](FR-037-admin-audit-log.md) |
+| FR-028 | Admin Access Control | Implemented | [FR-028-admin-access-control.md](FR-028-admin-access-control.md) |
+| FR-029 | Admin Overview | Implemented | [FR-029-admin-overview.md](FR-029-admin-overview.md) |
+| FR-030 | Admin User Management | Implemented | [FR-030-admin-user-management.md](FR-030-admin-user-management.md) |
+| FR-031 | Admin Project & Target Management | Implemented | [FR-031-admin-project-target-management.md](FR-031-admin-project-target-management.md) |
+| FR-032 | Admin Scan Monitoring | Implemented | [FR-032-admin-scan-monitoring.md](FR-032-admin-scan-monitoring.md) |
+| FR-033 | Admin AI Provider Health | Implemented | [FR-033-admin-ai-provider-health.md](FR-033-admin-ai-provider-health.md) |
+| FR-034 | Admin Schedule & Notification Monitoring | Placeholder | [FR-034-admin-schedule-notification-monitoring.md](FR-034-admin-schedule-notification-monitoring.md) |
+| FR-035 | Admin Abuse & Rate Limit Monitoring | Placeholder | [FR-035-admin-abuse-rate-limit-monitoring.md](FR-035-admin-abuse-rate-limit-monitoring.md) |
+| FR-036 | Admin System & Infra Health | Implemented | [FR-036-admin-system-infra-health.md](FR-036-admin-system-infra-health.md) |
+| FR-037 | Admin Audit Log | Implemented | [FR-037-admin-audit-log.md](FR-037-admin-audit-log.md) |
 
 ## Template
 
