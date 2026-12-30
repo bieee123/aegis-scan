@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.ai.catalog import (
     BYOK_PROVIDERS,
@@ -694,7 +695,7 @@ async def get_pdf_report(
 ) -> Response:
     """Owner-only PDF report (PRD section 47)."""
     data = await _load_owned_report_data(session, scan_id, request)
-    pdf_bytes = build_pdf_report(data)
+    pdf_bytes = await run_in_threadpool(build_pdf_report, data)
     filename = f"aegisscan-report-{scan_id}.pdf"
     return Response(
         content=pdf_bytes,

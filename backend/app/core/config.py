@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     ai_max_retries: int = 1
     ai_timeout: float = 30.0
     ai_max_tokens: int = 800
+    # Concurrent finding-group analyses per scan (cuts sequential LLM latency).
+    ai_max_concurrency: int = 3
     # Ordered fallback chain. rule_based is always appended last if missing.
     ai_provider_order: str = "openai,anthropic,openrouter,groq,ollama,rule_based"
 

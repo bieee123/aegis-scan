@@ -6,6 +6,7 @@ status indicators, and usage counters.
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -217,3 +218,37 @@ class TestAIManagerFallback:
         assert stub.successes == 1
         assert stub.failures == 1
         assert ("rule_based", None) not in records  # never reached
+
+
+class _SlowProvider(StubProvider):
+    """Counts concurrent in-flight calls to verify bounded parallelism."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_flight = 0
+        self.max_in_flight = 0
+
+    async def analyze_finding(self, prompt: str, context: FindingContext) -> ProviderResponse:
+        self.in_flight += 1
+        self.max_in_flight = max(self.max_in_flight, self.in_flight)
+        try:
+            await asyncio.sleep(0.02)
+            return await super().analyze_finding(prompt, context)
+        finally:
+            self.in_flight -= 1
+
+
+@pytest.mark.asyncio
+async def test_analyze_findings_runs_groups_with_bounded_concurrency():
+    provider = _SlowProvider()
+    manager = AIManager([provider, RuleBasedProvider()], max_concurrency=2)
+    contexts = [
+        _context(1, category="xss", severity="high"),
+        _context(5, category="xss", severity="high"),
+        _context(2, category="cookies", severity="medium"),
+        _context(3, category="headers", severity="low"),
+        _context(4, category="tls", severity="info"),
+    ]
+    results = await manager.analyze_findings(contexts)
+    assert {tuple(r.finding_ids) for r in results} == {(1, 5), (2,), (3,), (4,)}
+    assert provider.max_in_flight == 2

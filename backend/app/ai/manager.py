@@ -17,6 +17,7 @@ The manager owns the resilience contract:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections import defaultdict
@@ -88,9 +89,16 @@ def group_findings(contexts: list[FindingContext]) -> list[list[FindingContext]]
 
 
 class AIManager:
-    def __init__(self, providers: list[AIProvider], *, max_retries: int = 1) -> None:
+    def __init__(
+        self,
+        providers: list[AIProvider],
+        *,
+        max_retries: int = 1,
+        max_concurrency: int = 3,
+    ) -> None:
         self.providers = list(providers)
         self.max_retries = max_retries
+        self.max_concurrency = max(1, max_concurrency)
         self.usage: dict[tuple[str, str | None], UsageCounters] = defaultdict(UsageCounters)
         self._status = STATUS_UNAVAILABLE
 
@@ -132,13 +140,20 @@ class AIManager:
         *,
         prompt_version: str = "finding-analysis-v1",
     ) -> list[AnalysisResult]:
-        results: list[AnalysisResult] = []
-        for group in group_findings(contexts):
-            representative = group[0]
-            result = await self.analyze_finding(representative, prompt_version=prompt_version)
+        groups = group_findings(contexts)
+        if not groups:
+            return []
+        semaphore = asyncio.Semaphore(self.max_concurrency)
+
+        async def _analyze_group(group: list[FindingContext]) -> AnalysisResult:
+            async with semaphore:
+                result = await self.analyze_finding(
+                    group[0], prompt_version=prompt_version
+                )
             ids = [c.finding_id for c in group if c.finding_id is not None]
-            results.append(replace(result, finding_ids=ids))
-        return results
+            return replace(result, finding_ids=ids)
+
+        return list(await asyncio.gather(*(_analyze_group(g) for g in groups)))
 
     async def generate_summary(
         self, context: SummaryContext, *, prompt_version: str = "executive-summary-v1"
@@ -414,4 +429,5 @@ def build_manager(
     return AIManager(
         build_provider_chain(settings, overrides=overrides),
         max_retries=settings.ai_max_retries,
+        max_concurrency=settings.ai_max_concurrency,
     )
