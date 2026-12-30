@@ -257,13 +257,25 @@ export function ScanDetail({ scanId }: { scanId: string }) {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="mb-6 flex flex-wrap gap-1">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="findings">Findings</TabsTrigger>
-          <TabsTrigger value="recon">Recon</TabsTrigger>
-          <TabsTrigger value="ai">AI Analysis</TabsTrigger>
-          <TabsTrigger value="evidence">Raw Evidence</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+        <TabsList variant="line" className="mb-6 flex flex-wrap gap-4">
+          <TabsTrigger value="overview" className="text-base">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="findings" className="text-base">
+            Findings
+          </TabsTrigger>
+          <TabsTrigger value="recon" className="text-base">
+            Recon
+          </TabsTrigger>
+          <TabsTrigger value="ai" className="text-base">
+            AI Analysis
+          </TabsTrigger>
+          <TabsTrigger value="evidence" className="text-base">
+            Raw Evidence
+          </TabsTrigger>
+          <TabsTrigger value="timeline" className="text-base">
+            Timeline
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
