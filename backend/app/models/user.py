@@ -6,7 +6,7 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, String, func
+from sqlalchemy import DateTime, Enum, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 class UserRole(str, enum.Enum):
     USER = "USER"
     ADMIN = "ADMIN"
+    SUPER_ADMIN = "SUPER_ADMIN"
 
 
 class User(Base):
@@ -31,6 +32,14 @@ class User(Base):
     name: Mapped[str | None] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role"), default=UserRole.USER, nullable=False
+    )
+    # Account status: "active" | "suspended" (super admin can suspend accounts).
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default="active", nullable=False
+    )
+    # Bumped to revoke all outstanding JWTs for this user (force logout).
+    token_version: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
     )
     theme: Mapped[str] = mapped_column(String(16), default="light", server_default="light", nullable=False)
     locale: Mapped[str] = mapped_column(String(8), default="en", server_default="en", nullable=False)

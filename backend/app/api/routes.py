@@ -102,13 +102,29 @@ def _user_id_from_header(value: str | None) -> int | None:
         return None
 
 
-def _user_id_from_request(request: Request) -> int | None:
-    """Resolve an authenticated user id from JWT Bearer, else the legacy header."""
-    from app.services.security import decode_access_token, token_from_authorization
+async def _user_id_from_request(
+    request: Request, session: AsyncSession | None = None
+) -> int | None:
+    """Resolve an authenticated user id from JWT Bearer, else the legacy header.
+
+    When a session is provided, revoked tokens (token_version mismatch) and
+    suspended accounts are treated as unauthenticated.
+    """
+    from app.models import User
+    from app.services.security import decode_access_token_claims, token_from_authorization
 
     token = token_from_authorization(request.headers.get("Authorization"))
     if token is not None:
-        return decode_access_token(token)
+        claims = decode_access_token_claims(token)
+        if claims is None:
+            return None
+        if session is not None:
+            user = await session.get(User, claims["user_id"])
+            if user is None or user.status == "suspended":
+                return None
+            if int(claims.get("tv", 0)) != user.token_version:
+                return None
+        return claims["user_id"]
     return _user_id_from_header(request.headers.get("X-User-Id"))
 
 
@@ -139,8 +155,10 @@ async def _enforce_scan_rate_limits(
         ) from exc
 
 
-def _require_full_access(scan: Scan, request: Request) -> None:
-    user_id = _user_id_from_request(request)
+async def _require_full_access(
+    scan: Scan, request: Request, session: AsyncSession
+) -> None:
+    user_id = await _user_id_from_request(request, session)
     session_id = request.headers.get("X-Session-Id")
     if not scan_owned_by(scan, user_id=user_id, anonymous_session_id=session_id):
         raise HTTPException(
@@ -299,11 +317,12 @@ async def authorize_target(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-def _chat_owner(
+async def _chat_owner(
     request: Request,
+    session: AsyncSession,
 ) -> tuple[int | None, str | None]:
     """Resolve chat ownership from JWT/legacy header (user) or session header."""
-    user_id = _user_id_from_request(request)
+    user_id = await _user_id_from_request(request, session)
     if user_id is not None:
         return user_id, None
     session_id = request.headers.get("X-Session-Id")
@@ -316,7 +335,7 @@ async def list_chat_messages(
     session: AsyncSession = Depends(get_db),
 ) -> list[ChatMessage]:
     """Chat history for the current owner (user or anonymous session)."""
-    user_id, session_id = _chat_owner(request)
+    user_id, session_id = await _chat_owner(request, session)
     if user_id is None and session_id is None:
         return []
     query = select(ChatMessage)
@@ -340,7 +359,7 @@ async def create_chat_message(
     session: AsyncSession = Depends(get_db),
 ) -> ChatMessage:
     """Append a chat message to the current owner's history."""
-    user_id, session_id = _chat_owner(request)
+    user_id, session_id = await _chat_owner(request, session)
     message = ChatMessage(
         user_id=user_id,
         anonymous_session_id=None if user_id is not None else session_id,
@@ -393,7 +412,7 @@ async def create_scan(
         provider=payload.provider,
         model=payload.model,
         api_key=payload.api_key,
-        user_id=_user_id_from_request(request),
+        user_id=await _user_id_from_request(request, session),
     )
     await session.commit()
     await session.refresh(scan)
@@ -499,7 +518,7 @@ async def create_anonymous_scan(
         provider=payload.provider,
         model=payload.model,
         api_key=payload.api_key,
-        user_id=_user_id_from_request(request),
+        user_id=await _user_id_from_request(request, session),
     )
     await session.commit()
     await session.refresh(scan)
@@ -546,7 +565,7 @@ async def list_scans(
     offset = max(0, offset)
     stmt = select(Scan).order_by(Scan.created_at.desc()).offset(offset).limit(limit)
     if owner == "me":
-        user_id = _user_id_from_request(request)
+        user_id = await _user_id_from_request(request, session)
         session_id = request.headers.get("X-Session-Id")
         if user_id is not None:
             stmt = stmt.where(Scan.user_id == user_id)
@@ -570,7 +589,7 @@ async def get_scan(
         raise HTTPException(status_code=404, detail="Scan not found")
     if view == "preview":
         return _scan_preview(scan)
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     return ScanOut.model_validate(scan)
 
 
@@ -594,7 +613,7 @@ async def list_scan_findings(
     findings = list(result.scalars())
     if view == "preview":
         return [FindingPreview.model_validate(f) for f in findings]
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     return [FindingOut.model_validate(f) for f in findings]
 
 
@@ -617,7 +636,7 @@ async def get_scan_report(
             "scan": _scan_preview(scan).model_dump(),
             "findings": [FindingPreview.model_validate(f).model_dump() for f in findings],
         }
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     analyses = list(
         (
             await session.execute(
@@ -658,7 +677,7 @@ async def get_scan_job(
     job = await get_job(session, scan_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Scan job not found")
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     return job
 
 
@@ -711,7 +730,7 @@ async def _load_owned_report_data(
     scan = await session.get(Scan, scan_id)
     if scan is None:
         raise HTTPException(status_code=404, detail="Scan not found")
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     result = await session.execute(
         select(Finding).where(Finding.scan_id == scan_id).order_by(Finding.severity)
     )
@@ -765,7 +784,7 @@ async def ai_model_catalog(
     ``free_quota`` reports today's free-tier scan usage for the current owner.
     """
     settings = get_settings()
-    user_id = _user_id_from_request(request)
+    user_id = await _user_id_from_request(request, session)
     session_id = request.headers.get("X-Session-Id")
     used = await count_free_scans_today(
         session, user_id=user_id, anonymous_session_id=session_id
@@ -844,7 +863,7 @@ async def get_scan_ai_status(
     scan = await session.get(Scan, scan_id)
     if scan is None:
         raise HTTPException(status_code=404, detail="Scan not found")
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     return await _scan_ai_status(session, scan)
 
 
@@ -863,7 +882,7 @@ async def get_finding_ai_analysis(
     scan = await session.get(Scan, scan_id)
     if scan is None:
         raise HTTPException(status_code=404, detail="Scan not found")
-    _require_full_access(scan, request)
+    await _require_full_access(scan, request, session)
     result = await session.execute(
         select(AiAnalysis).where(
             AiAnalysis.finding_id == finding_id,
@@ -882,7 +901,7 @@ async def list_provider_usage(
     session: AsyncSession = Depends(get_db),
 ) -> list[AiProviderUsage]:
     """Provider usage counters scoped to the current owner (JWT or session)."""
-    user_id = _user_id_from_request(request)
+    user_id = await _user_id_from_request(request, session)
     session_id = request.headers.get("X-Session-Id")
     stmt = select(AiProviderUsage).order_by(
         AiProviderUsage.date.desc(), AiProviderUsage.provider

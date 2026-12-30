@@ -28,7 +28,7 @@ from app.schemas.auth import (
 )
 from app.services.security import (
     create_access_token,
-    decode_access_token,
+    decode_access_token_claims,
     hash_password,
     token_from_authorization,
     verify_password,
@@ -50,17 +50,27 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or malformed Authorization header.",
         )
-    user_id = decode_access_token(token)
-    if user_id is None:
+    claims = decode_access_token_claims(token)
+    if claims is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token.",
         )
-    user = await session.get(User, user_id)
+    user = await session.get(User, claims["user_id"])
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Account no longer exists.",
+        )
+    if int(claims.get("tv", 0)) != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked. Please sign in again.",
+        )
+    if user.status == "suspended":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account suspended.",
         )
     return user
 
@@ -176,7 +186,7 @@ async def _claim_provider_usage(
 
 def _token_response(user: User) -> TokenOut:
     return TokenOut(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(user.id, user.token_version),
         token_type="bearer",
         user=UserOut.model_validate(user),
     )
@@ -224,6 +234,11 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
+        )
+    if user.status == "suspended":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account suspended.",
         )
     logger.info("auth_login user_id=%s", user.id)
     return _token_response(user)

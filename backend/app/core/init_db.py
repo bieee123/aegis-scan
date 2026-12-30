@@ -36,12 +36,26 @@ def _add_missing_columns(sync_conn, metadata, dialect) -> list[str]:
         except Exception:
             continue
         for column in table.columns:
-            if column.name in existing or not column.nullable:
+            if column.name in existing:
+                continue
+            if not column.nullable and column.server_default is None:
                 continue
             col_type = column.type.compile(dialect=dialect)
+            default_sql = ""
+            if column.server_default is not None:
+                arg = column.server_default.arg
+                raw = getattr(arg, "text", None) or str(arg)
+                is_literal = raw.replace(".", "").replace("-", "").isdigit() or raw.upper().startswith(
+                    ("CURRENT_", "'")
+                )
+                if not is_literal:
+                    raw = f"'{raw}'"
+                default_sql = f" DEFAULT {raw}"
+                if not column.nullable:
+                    default_sql += " NOT NULL"
             sync_conn.execute(
                 text(
-                    f"ALTER TABLE {table.name} ADD COLUMN {column.name} {col_type}"
+                    f"ALTER TABLE {table.name} ADD COLUMN {column.name} {col_type}{default_sql}"
                 )
             )
             added.append(f"{table.name}.{column.name}")

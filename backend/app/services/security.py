@@ -52,20 +52,21 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int = 0) -> str:
     """Issue a signed JWT access token for a user."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user_id),
+        "tv": token_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.auth_token_expire_minutes),
     }
     return jwt.encode(payload, settings.jwt_signing_key, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> int | None:
-    """Validate a token and return the user id, or None when invalid/expired."""
+def decode_access_token_claims(token: str) -> dict | None:
+    """Validate a token and return its claims, or None when invalid/expired."""
     settings = get_settings()
     try:
         payload = jwt.decode(
@@ -77,9 +78,16 @@ def decode_access_token(token: str) -> int | None:
     if sub is None:
         return None
     try:
-        return int(sub)
+        payload["user_id"] = int(sub)
     except (TypeError, ValueError):
         return None
+    return payload
+
+
+def decode_access_token(token: str) -> int | None:
+    """Validate a token and return the user id, or None when invalid/expired."""
+    payload = decode_access_token_claims(token)
+    return payload["user_id"] if payload is not None else None
 
 
 def token_from_authorization(header: str | None) -> str | None:
