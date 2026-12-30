@@ -5,12 +5,14 @@ from __future__ import annotations
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from app.models import Finding, Project, Scan, ScanStatus, Target, User, UserRole
+from app.models import Finding, Project, Scan, ScanApiKey, ScanStatus, Target, User, UserRole
 from app.scanners.normalization import FindingData
-from app.services.scan_runner import _enrich_findings, run_scan
+from app.services.byok import encrypt_api_key
+from app.services.scan_runner import ScanRunError, _enrich_findings, run_scan
 from app.services.target_validation import validate_target
 
 
@@ -174,3 +176,38 @@ class TestEnrichFindings:
         )
         _enrich_findings([f])
         assert f.severity == "high"
+
+
+class TestByokKeyCleanupOnFailure:
+    async def test_failed_scan_discards_ephemeral_api_key(self, db_session):
+        user = User(email="failkey@test.dev", password_hash="x", role=UserRole.USER)
+        db_session.add(user)
+        await db_session.flush()
+        project = Project(user_id=user.id, name="key-fail")
+        db_session.add(project)
+        await db_session.flush()
+        target = Target(
+            project_id=project.id,
+            url="ftp://example.com/",
+            hostname="example.com",
+            authorization_confirmed=True,
+        )
+        db_session.add(target)
+        await db_session.flush()
+        scan = Scan(target_id=target.id, anonymous_session_id="key-fail")
+        db_session.add(scan)
+        await db_session.flush()
+        db_session.add(
+            ScanApiKey(scan_id=scan.id, api_key_encrypted=encrypt_api_key("sk-secret"))
+        )
+        await db_session.commit()
+
+        with pytest.raises(ScanRunError):
+            await run_scan(db_session, scan.id)
+
+        row = (
+            await db_session.execute(
+                select(ScanApiKey).where(ScanApiKey.scan_id == scan.id)
+            )
+        ).scalar_one_or_none()
+        assert row is None

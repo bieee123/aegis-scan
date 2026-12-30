@@ -97,6 +97,14 @@ async def run_scan(session: AsyncSession, scan_id: int) -> dict:
     record_scan_started()
     try:
         return await _run_scan_impl(session, scan_id, started_at)
+    except Exception:
+        # Never leave an ephemeral BYOK key behind when a scan fails early.
+        try:
+            await discard_api_key(session, scan_id)
+            await session.commit()
+        except Exception:  # noqa: BLE001 - cleanup must not mask the failure
+            await session.rollback()
+        raise
     finally:
         release_concurrent_scan_slot()
 

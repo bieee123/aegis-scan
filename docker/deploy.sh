@@ -25,6 +25,7 @@ up() {
   fi
   generate_secret POSTGRES_PASSWORD
   generate_secret JWT_SECRET
+  generate_secret SECRET_KEY
   generate_secret AI_OPENAI_API_KEY
   generate_secret AI_ANTHROPIC_API_KEY
   generate_secret AI_OPENROUTER_API_KEY

@@ -69,6 +69,7 @@ services:
     secrets:
       - POSTGRES_PASSWORD
       - JWT_SECRET
+      - SECRET_KEY
       - AI_OPENAI_API_KEY
       - AI_ANTHROPIC_API_KEY
       - AI_OPENROUTER_API_KEY
@@ -105,6 +106,7 @@ services:
     secrets:
       - POSTGRES_PASSWORD
       - JWT_SECRET
+      - SECRET_KEY
       - AI_OPENAI_API_KEY
       - AI_ANTHROPIC_API_KEY
       - AI_OPENROUTER_API_KEY
@@ -186,6 +188,8 @@ secrets:
     file: ${POSTGRES_PASSWORD_FILE:-./secrets/POSTGRES_PASSWORD}
   JWT_SECRET:
     file: ${JWT_SECRET_FILE:-./secrets/JWT_SECRET}
+  SECRET_KEY:
+    file: ${SECRET_KEY_FILE:-./secrets/SECRET_KEY}
   AI_OPENAI_API_KEY:
     file: ${AI_OPENAI_API_KEY_FILE:-./secrets/AI_OPENAI_API_KEY}
   AI_ANTHROPIC_API_KEY:
