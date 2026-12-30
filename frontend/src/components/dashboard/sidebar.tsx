@@ -126,6 +126,27 @@ export function Sidebar({
         </Suspense>
       </div>
 
+      {user?.role === "SUPER_ADMIN" && (
+        <div className="mt-3 shrink-0 px-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Link
+                  href="/admin"
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent ${
+                    collapsed ? "justify-center" : ""
+                  }`}
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+                  {!collapsed && <span className="truncate">Admin</span>}
+                </Link>
+              }
+            />
+            <TooltipContent side="right">Admin dashboard</TooltipContent>
+          </Tooltip>
+        </div>
+      )}
+
       {authed && (
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto border-t border-border p-2">
           <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">

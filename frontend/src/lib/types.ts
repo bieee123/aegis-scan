@@ -223,3 +223,169 @@ export interface AiModelCatalog {
   free_quota: { used: number; limit: number };
   my_keys?: string[];
 }
+
+// ---- Admin ----
+
+export interface AdminOverview {
+  totals: {
+    users: number;
+    projects: number;
+    targets: number;
+    scans: number;
+    new_users_week: number;
+    new_scans_week: number;
+  };
+  running_scans: number;
+  status_distribution: Record<string, number>;
+  ai_mode_distribution: Record<string, number>;
+  traffic: { date: string; count: number }[];
+}
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  name: string | null;
+  role: string;
+  status: "active" | "suspended";
+  created_at: string;
+  projects_count: number;
+  scans_count: number;
+}
+
+export interface AdminUserDetail extends AdminUser {
+  projects: { id: number; name: string; created_at: string }[];
+  scans: {
+    id: number;
+    status: ScanStatus;
+    profile: string;
+    security_score: number | null;
+    target_url: string;
+    created_at: string;
+  }[];
+}
+
+export interface AdminProject {
+  id: number;
+  name: string;
+  description: string | null;
+  owner_id: number | null;
+  owner_email: string | null;
+  owner_name: string | null;
+  targets_count: number;
+  scans_count: number;
+  created_at: string;
+}
+
+export interface AdminProjectDetail {
+  id: number;
+  name: string;
+  description: string | null;
+  owner_id: number | null;
+  owner_email: string | null;
+  owner_name: string | null;
+  created_at: string;
+  targets: {
+    id: number;
+    url: string;
+    hostname: string;
+    authorization_confirmed: boolean;
+    created_at: string;
+  }[];
+  scans: {
+    id: number;
+    target_url: string;
+    status: ScanStatus;
+    profile: string;
+    security_score: number | null;
+    created_at: string;
+  }[];
+}
+
+export interface AdminScan {
+  id: number;
+  target_id: number;
+  target_url: string;
+  target_hostname: string;
+  owner_id: number | null;
+  owner_email: string | null;
+  owner_name: string | null;
+  anonymous: boolean;
+  profile: string;
+  status: ScanStatus;
+  security_score: number | null;
+  ai_mode: string | null;
+  ai_provider_requested: string | null;
+  ai_model_requested: string | null;
+  ai_key_source: string | null;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+export interface AdminScanDetail {
+  scan: AdminScan;
+  job: {
+    status: string;
+    progress: number;
+    current_stage: string | null;
+    stages: { stage: string; status: string }[] | null;
+    message: string | null;
+    started_at: string | null;
+    completed_at: string | null;
+  } | null;
+  findings: {
+    id: number;
+    title: string;
+    severity: string;
+    category: string;
+    confidence: string | null;
+    cvss_score: number | null;
+  }[];
+  scanner_errors: Record<string, string>;
+  ai_analyses_count: number;
+}
+
+export interface AdminAiProviders {
+  providers: {
+    provider: string;
+    requests: number;
+    successes: number;
+    failures: number;
+    rate_limit_hits: number;
+    tokens_used: number;
+    success_rate: number;
+    alert: boolean;
+  }[];
+  totals: { requests: number; successes: number; failures: number };
+  fallback_rate: number;
+}
+
+export interface AdminAuditLog {
+  id: number;
+  admin_user_id: number;
+  admin_email: string | null;
+  admin_name: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: number | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface AdminSystem {
+  queue_length: number;
+  active_scans: number;
+  total_scans: number;
+  scans_by_status: Record<string, number>;
+  last_scan_at: string | null;
+  worker: { status: string; note?: string };
+  database: { size_bytes: number | null };
+  reports: { storage: string };
+}
+
+export interface AdminPlaceholder {
+  available: boolean;
+  reason?: string;
+  items?: unknown[];
+  [key: string]: unknown;
+}

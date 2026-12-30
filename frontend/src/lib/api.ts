@@ -3,6 +3,17 @@
 import axios, { AxiosError } from "axios";
 
 import type {
+  AdminAiProviders,
+  AdminAuditLog,
+  AdminOverview,
+  AdminPlaceholder,
+  AdminProject,
+  AdminProjectDetail,
+  AdminScan,
+  AdminScanDetail,
+  AdminSystem,
+  AdminUser,
+  AdminUserDetail,
   AiAnalysisOut,
   AiConfigStatus,
   AiModelCatalog,
@@ -263,6 +274,115 @@ export const api = {
       `/api/v1/ai/my-keys/${encodeURIComponent(provider)}`,
     );
     return data.map((k) => k.provider);
+  },
+
+  // ---- Admin (SUPER_ADMIN only) ----
+  async adminOverview(): Promise<AdminOverview> {
+    const { data } = await client.get<AdminOverview>("/api/v1/admin/overview");
+    return data;
+  },
+  async adminUsers(params?: {
+    search?: string;
+    role?: string;
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: AdminUser[]; total: number }> {
+    const { data } = await client.get<{ items: AdminUser[]; total: number }>(
+      "/api/v1/admin/users",
+      { params },
+    );
+    return data;
+  },
+  async adminUser(id: number | string): Promise<AdminUserDetail> {
+    const { data } = await client.get<AdminUserDetail>(`/api/v1/admin/users/${id}`);
+    return data;
+  },
+  async adminUpdateUser(
+    id: number | string,
+    patch: { status?: "active" | "suspended"; role?: string },
+  ): Promise<AdminUser> {
+    const { data } = await client.patch<AdminUser>(`/api/v1/admin/users/${id}`, patch);
+    return data;
+  },
+  async adminForceLogout(id: number | string): Promise<{ ok: boolean }> {
+    const { data } = await client.post<{ ok: boolean }>(
+      `/api/v1/admin/users/${id}/force-logout`,
+    );
+    return data;
+  },
+  async adminProjects(params?: {
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: AdminProject[]; total: number }> {
+    const { data } = await client.get<{ items: AdminProject[]; total: number }>(
+      "/api/v1/admin/projects",
+      { params },
+    );
+    return data;
+  },
+  async adminProject(id: number | string): Promise<AdminProjectDetail> {
+    const { data } = await client.get<AdminProjectDetail>(
+      `/api/v1/admin/projects/${id}`,
+    );
+    return data;
+  },
+  async adminScans(params?: {
+    status?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: AdminScan[]; total: number }> {
+    const { data } = await client.get<{ items: AdminScan[]; total: number }>(
+      "/api/v1/admin/scans",
+      { params },
+    );
+    return data;
+  },
+  async adminScan(id: number | string): Promise<AdminScanDetail> {
+    const { data } = await client.get<AdminScanDetail>(`/api/v1/admin/scans/${id}`);
+    return data;
+  },
+  async adminCancelScan(id: number | string): Promise<{ ok: boolean; status: string }> {
+    const { data } = await client.post<{ ok: boolean; status: string }>(
+      `/api/v1/admin/scans/${id}/cancel`,
+    );
+    return data;
+  },
+  async adminAiProviders(): Promise<AdminAiProviders> {
+    const { data } = await client.get<AdminAiProviders>("/api/v1/admin/ai-providers");
+    return data;
+  },
+  async adminSchedules(): Promise<AdminPlaceholder> {
+    const { data } = await client.get<AdminPlaceholder>("/api/v1/admin/schedules");
+    return data;
+  },
+  async adminNotifications(): Promise<AdminPlaceholder> {
+    const { data } = await client.get<AdminPlaceholder>("/api/v1/admin/notifications");
+    return data;
+  },
+  async adminSecurityAbuse(): Promise<AdminPlaceholder> {
+    const { data } = await client.get<AdminPlaceholder>(
+      "/api/v1/admin/security/abuse",
+    );
+    return data;
+  },
+  async adminSystem(): Promise<AdminSystem> {
+    const { data } = await client.get<AdminSystem>("/api/v1/admin/system");
+    return data;
+  },
+  async adminAuditLogs(params?: {
+    action?: string;
+    admin_id?: number;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: AdminAuditLog[]; total: number }> {
+    const { data } = await client.get<{ items: AdminAuditLog[]; total: number }>(
+      "/api/v1/admin/audit-logs",
+      { params },
+    );
+    return data;
   },
 
   async health(): Promise<boolean> {
