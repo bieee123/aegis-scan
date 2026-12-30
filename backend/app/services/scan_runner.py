@@ -24,6 +24,7 @@ from app.scanners.normalization import FindingData
 from app.scanners.registry import scanners_for_profile
 from app.services.ai_pipeline import run_ai_analysis
 from app.services.authorization import require_authorization
+from app.services.byok import discard_api_key
 from app.services.errors import error_summary
 from app.services.metrics import record_scan_completed, record_scan_started, record_scanner_error
 from app.services.orchestration import run_scanners_parallel
@@ -41,6 +42,41 @@ class ScanRunError(RuntimeError):
 async def _set_status(session: AsyncSession, scan: Scan, status: ScanStatus) -> None:
     scan.status = status
     await session.commit()
+
+
+async def _is_cancelled(session: AsyncSession, scan_id: int) -> bool:
+    """Cooperative cancel check: read the authoritative status from the DB."""
+    status = (
+        await session.execute(select(Scan.status).where(Scan.id == scan_id))
+    ).scalar_one_or_none()
+    return status == ScanStatus.CANCELLED
+
+
+async def _abort_if_cancelled(
+    session: AsyncSession, scan: Scan, *, findings_count: int = 0
+) -> dict | None:
+    """Stop the scan when an admin cancelled it between phases (FR-032)."""
+    if not await _is_cancelled(session, scan.id):
+        return None
+    scan.status = ScanStatus.CANCELLED
+    await discard_api_key(session, scan.id)
+    await update_job(
+        session,
+        scan.id,
+        status=ScanStatus.CANCELLED.value,
+        message="Scan cancelled.",
+        completed=True,
+    )
+    await session.commit()
+    logger.info("scan_cancelled scan_id=%s", scan.id)
+    return {
+        "scan_id": scan.id,
+        "status": ScanStatus.CANCELLED.value,
+        "findings_count": findings_count,
+        "failed_scanners": [],
+        "recon": scan.recon or {},
+        "security_score": scan.security_score,
+    }
 
 
 def _stage_for_status(status: ScanStatus) -> str | None:
@@ -97,6 +133,11 @@ async def _run_scan_impl(session: AsyncSession, scan_id: int, started_at: float)
         )
         raise ScanRunError(f"Invalid target: {exc}") from exc
 
+    # Cancel observed while still queued: stop before overwriting CANCELLED.
+    aborted = await _abort_if_cancelled(session, scan)
+    if aborted is not None:
+        return aborted
+
     await _set_status(session, scan, ScanStatus.INITIALIZING)
     await update_job(
         session, scan.id, status=scan.status.value, stage=_stage_for_status(scan.status),
@@ -104,6 +145,10 @@ async def _run_scan_impl(session: AsyncSession, scan_id: int, started_at: float)
     )
     scan.started_at = datetime.now(timezone.utc)
     await session.commit()
+
+    aborted = await _abort_if_cancelled(session, scan)
+    if aborted is not None:
+        return aborted
 
     await _set_status(session, scan, ScanStatus.RECON)
     await update_job(session, scan.id, status=scan.status.value, stage=_stage_for_status(scan.status))
@@ -115,12 +160,22 @@ async def _run_scan_impl(session: AsyncSession, scan_id: int, started_at: float)
         "target": validated,
     }
 
+    aborted = await _abort_if_cancelled(session, scan)
+    if aborted is not None:
+        return aborted
+
     findings, recon_by_scanner = await run_scanners_parallel(
         scanners_for_profile(scan.profile),
         validated,
         options,
         max_concurrency=settings.scan_max_concurrency,
     )
+
+    # Cancellation observed while scanners were running: stop before persisting
+    # findings / running the (potentially slow) AI analysis.
+    aborted = await _abort_if_cancelled(session, scan)
+    if aborted is not None:
+        return aborted
 
     await _set_status(session, scan, ScanStatus.ANALYZING)
     await update_job(
@@ -144,6 +199,27 @@ async def _run_scan_impl(session: AsyncSession, scan_id: int, started_at: float)
     except Exception as exc:  # noqa: BLE001 - AI must never fail the scan
         logger.exception("ai_pipeline_unexpected scan_id=%s error=%s", scan.id, exc)
         scan.ai_mode = "AI UNAVAILABLE"
+
+    # A cancel that arrived during the AI phase wins over marking the scan done.
+    if await _is_cancelled(session, scan.id):
+        scan.status = ScanStatus.CANCELLED
+        await update_job(
+            session,
+            scan.id,
+            status=ScanStatus.CANCELLED.value,
+            message="Scan cancelled.",
+            completed=True,
+        )
+        await session.commit()
+        logger.info("scan_cancelled scan_id=%s", scan.id)
+        return {
+            "scan_id": scan.id,
+            "status": ScanStatus.CANCELLED.value,
+            "findings_count": len(findings),
+            "failed_scanners": [],
+            "recon": recon_by_scanner,
+            "security_score": score,
+        }
 
     failed = [name for name, data in recon_by_scanner.items() if data.get("error")]
     for name in failed:
